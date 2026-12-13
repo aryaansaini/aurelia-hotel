@@ -134,12 +134,15 @@ def create_booking(property, *, data, key, source=Reservation.Source.WEBSITE, ac
     nights = validate_stay(start, end)
     room_type = get_room_type(property, data["room_type"], data["guest_count"])
     room = assign_room(room_type, start, end)
+    prices = price_stay(room_type, nights)
+    if "expected_total" in data and data["expected_total"] != prices["total"]:
+        raise Conflict("price_changed", "The total changed. Review a fresh quote before booking.")
     guest = Guest.objects.create(**data["guest"])
     reservation = Reservation.objects.create(
         property=property, room=room, guest=guest,
         check_in=start, check_out=end, guest_count=data["guest_count"],
         source=source, idempotency_key=key, request_hash=fingerprint,
-        **price_stay(room_type, nights),
+        **prices,
     )
     reserve_nights(room, nights, reservation=reservation)
     AuditEvent.objects.create(property=property, actor=actor, action="reservation.created", reservation=reservation)

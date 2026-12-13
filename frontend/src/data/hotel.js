@@ -10,7 +10,7 @@ export const photos = {
 };
 
 export const money = amount => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+  style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(amount);
 
 export const links = {

@@ -4,7 +4,8 @@ import Footer from './components/Footer.jsx';
 import { TextLink, SectionTitle } from './components/UI.jsx';
 import { rooms } from './data/hotel.js';
 import { allPaths } from './routes.js';
-import { Availability, BookingLookup, Checkout, Confirmation, Home, HotelInfo, RoomDetail, Rooms } from './pages/Guest.jsx';
+import { Home, HotelInfo, RoomDetail, Rooms } from './pages/Guest.jsx';
+import { Availability, BookingLookup, Checkout, Confirmation } from './pages/Booking.jsx';
 import { StaffConsole, StaffLogin } from './pages/Staff.jsx';
 
 const guestPages = {
@@ -29,5 +30,5 @@ export default function App({ path, search = '' }) {
 
   const room = rooms.find(item => path === '/rooms/' + item.slug);
   const Page = Object.hasOwn(guestPages, path) ? guestPages[path] : Unavailable;
-  return <><Header path={path} />{room ? <RoomDetail room={room} /> : <Page path={path} search={search} />}<Footer /></>;
+  return <><Header path={path} />{room ? <RoomDetail room={room} search={search} /> : <Page path={path} search={search} />}<Footer /></>;
 }

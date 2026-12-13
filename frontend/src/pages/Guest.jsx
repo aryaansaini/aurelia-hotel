@@ -1,14 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { ArrowRight, BedDouble, Coffee, ConciergeBell, MapPin, Ruler, Users, Waves } from 'lucide-react';
-import BookingForm, { getStay } from '../components/BookingForm.jsx';
-import { Notice, Photo, SectionTitle, TextLink } from '../components/UI.jsx';
+import BookingForm from '../components/BookingForm.jsx';
+import { Photo, SectionTitle, TextLink } from '../components/UI.jsx';
 import { money, photos, rooms } from '../data/hotel.js';
 
-function RoomCard({ room, href, stay }) {
+export function RoomCard({ room, href, stay, detailHref }) {
   return <article className="room-card">
-    <a href={'/rooms/' + room.slug} aria-label={'View ' + room.name}><Photo name={room.photo} alt={room.alt} /></a>
-    <div className="room-body"><div className="room-heading"><h3>{room.name}</h3><span><strong>{money(room.rate)}</strong> / night</span></div>
-      <p className="room-specs"><span><Ruler size={16} /> {room.size} m²</span><span><Users size={16} /> Up to {room.capacity}</span><span><BedDouble size={16} /> {room.bed}</span></p>
+    <a href={detailHref || href || '/rooms/' + room.slug} aria-label={'View ' + room.name}><Photo name={room.photo} alt={room.alt} /></a>
+    <div className="room-body"><div className="room-heading"><h3>{room.name}</h3>{stay && <span><strong>{money(room.total)}</strong> / stay</span>}</div>
+      <p className="room-specs">{room.size && <span><Ruler size={16} /> {room.size} m²</span>}<span><Users size={16} /> Up to {room.capacity}</span>{room.bed && <span><BedDouble size={16} /> {room.bed}</span>}</p>
       <p>{room.description}</p>
       <TextLink to={href || '/rooms/' + room.slug}>{stay ? 'Select room' : 'Explore room'}</TextLink>
     </div>
@@ -40,13 +40,13 @@ export function Rooms() {
   </main>;
 }
 
-export function RoomDetail({ room }) {
+export function RoomDetail({ room, search }) {
   return <main className="wrap section">
     <TextLink to="/rooms">All rooms</TextLink>
     <SectionTitle title={room.name} copy={room.description} />
     <div className="feature detail"><Photo name={room.photo} alt={room.alt} eager /><div>
-      <h2>{money(room.rate)} <small>/ night</small></h2><p>{room.size} m² · {room.bed} · Up to {room.capacity} guests</p>
-      <BookingForm room={room.slug} />
+      <h2>Check your dates</h2><p>{room.size} m² · {room.bed} · Up to {room.capacity} guests</p>
+      <BookingForm room={room.slug} search={search} />
     </div></div>
   </main>;
 }
@@ -65,70 +65,5 @@ export function HotelInfo({ path }) {
     <div className="panel contact"><MapPin size={28} /><div><h2>Aurelia Hotel, Delhi</h2><p>Property address, phone and email will be added once confirmed.</p><TextLink to="/booking-lookup">Find a booking</TextLink></div></div></main>;
   return <main className="wrap section"><SectionTitle title="Amenities" copy="Spaces and services for a comfortable stay in Delhi." />
     <div className="feature"><Photo name="dining" alt={photos.dining} eager /><div>{amenities.map(([Icon, title, copy]) => <div key={title} className="amenity"><Icon size={23} /><div><h2>{title}</h2><p>{copy}</p></div></div>)}</div></div>
-  </main>;
-}
-
-export function Availability({ search }) {
-  const stay = getStay(search);
-  const query = new URLSearchParams(search);
-  const preferred = query.get('room');
-  const available = rooms.filter(room => room.capacity >= stay.guests && (!preferred || room.slug === preferred));
-  return <main className="wrap section"><SectionTitle title="Room availability" copy="Preview results use sample rates and inventory." /><BookingForm search={search} room={preferred} />
-    <div className="flow-content">{!stay.valid ? <Notice title="Choose your stay">Enter your dates and guest count to see the preview.</Notice>
-      : !available.length ? <Notice title="No rooms match your search"><TextLink to={'/availability?' + new URLSearchParams({ arrival: stay.arrival, departure: stay.departure, guests: stay.guests })}>Search all rooms</TextLink></Notice>
-      : <div className="room-grid">{available.map(room => {
-        const params = new URLSearchParams({ arrival: stay.arrival, departure: stay.departure, guests: stay.guests, room: room.slug });
-        return <RoomCard key={room.slug} room={room} stay={stay} href={'/checkout?' + params} />;
-      })}</div>}</div>
-  </main>;
-}
-
-export function Checkout({ search }) {
-  const stay = getStay(search);
-  const room = rooms.find(item => item.slug === new URLSearchParams(search).get('room'));
-  if (!room || !stay.valid || stay.guests > room.capacity) return <main className="wrap section"><SectionTitle title="Checkout" /><Notice title="Choose a room and dates"><TextLink to="/#booking">Search rooms</TextLink></Notice></main>;
-  return <main className="wrap section"><SectionTitle title="Review your stay" copy="Demo checkout. Use sample details only." />
-    <div className="split">
-      <form className="panel form-stack" onSubmit={event => {
-        event.preventDefault();
-        window.location.assign('/confirmation');
-      }}>
-        <h2>Guest details</h2><label>Sample guest name<input placeholder="Demo Guest" required /></label>
-        <label>Sample email<input type="email" placeholder="guest@example.com" required /></label>
-        <label className="checkbox"><input type="checkbox" required /> I understand this is a demo reservation.</label>
-        <button className="button">Preview confirmation <ArrowRight size={17} /></button>
-      </form>
-      <aside className="panel summary"><h2>{room.name}</h2><p>{stay.arrival} → {stay.departure} · {stay.guests} guest(s)</p>
-        <dl><div><dt>{money(room.rate)} × {stay.nights} night(s)</dt><dd>{money(room.rate * stay.nights)}</dd></div>
-          <div><dt>Demo fees</dt><dd>{money(0)}</dd></div><div className="total"><dt>Total</dt><dd>{money(room.rate * stay.nights)}</dd></div></dl>
-        <p>Pay at property · No payment is collected in this preview.</p>
-      </aside>
-    </div>
-  </main>;
-}
-
-export function Confirmation() {
-  return <main className="wrap section"><SectionTitle title="Booking confirmation preview" />
-    <Notice title="Sample reference: AUR-DEMO-1042">This example illustrates the confirmation screen. Rooms and payments are unaffected.</Notice>
-    <div className="flow-content"><TextLink to="/booking-lookup">Preview booking lookup</TextLink></div>
-  </main>;
-}
-
-export function BookingLookup() {
-  const [state, setState] = useState('idle');
-  const codeField = useRef(null);
-  return <main className="wrap section"><SectionTitle title="Find a booking" copy="Use the private lookup code from your confirmation. For this prototype, try AURELIA-DEMO." />
-    <form className="panel form-stack narrow" onSubmit={event => {
-      event.preventDefault();
-      const code = codeField.current.value.trim();
-      setState('loading');
-      setTimeout(() => setState(code === 'AURELIA-DEMO' ? 'found' : 'empty'), 450);
-    }}>
-      <label>Private lookup code<input required ref={codeField} autoComplete="off" placeholder="Enter lookup code" /></label>
-      <button className="button" disabled={state === 'loading'}>Find booking <ArrowRight size={17} /></button>
-      {state === 'loading' && <Notice title="Looking up booking…" />}
-      {state === 'found' && <Notice title="AUR-DEMO-1042 · Confirmed">Sample reservation · Deluxe Room · Pay at property</Notice>}
-      {state === 'empty' && <Notice title="No matching demo booking" kind="error">Check your code and try again.</Notice>}
-    </form>
   </main>;
 }

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import Guest
@@ -24,6 +26,7 @@ class GuestSerializer(serializers.ModelSerializer):
 
 class BookingSerializer(QuoteSerializer):
     guest = GuestSerializer()
+    expected_total = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False)
 
 
 class LookupSerializer(serializers.Serializer):

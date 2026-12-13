@@ -55,6 +55,18 @@ class BookingTests(HotelFixture, TestCase):
         self.assertEqual(client.get(reverse("availability"), query).data["rooms"], [])
         self.assertEqual(self.book().data["code"], "unavailable")
 
+    def test_changed_price_requires_review_and_retry_returns_original_booking(self):
+        key = uuid.uuid4()
+        stale = self.book(key, data={**self.booking, "expected_total": "1.00"})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(stale.data["code"], "price_changed")
+        self.assertEqual(Reservation.objects.count(), 0)
+        accepted = {**self.booking, "expected_total": "17000.00"}
+        confirmed = self.book(key, data=accepted)
+        self.assertEqual(confirmed.status_code, 201)
+        NightlyRate.objects.create(room_type=self.room_type, date=self.start, amount=Decimal("9000.00"))
+        self.assertEqual(self.book(key, data=accepted).data, confirmed.data)
+
     def test_retry_conflict_and_boundaries(self):
         key = uuid.uuid4()
         first = self.book(key)

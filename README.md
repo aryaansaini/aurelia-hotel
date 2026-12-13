@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL, normally http://localhost:5173. Website copy and sample hotel details live in `frontend/src/data/hotel.js`. The booking and staff screens use synthetic preview data. Rates, contact details and externally hosted photos should be verified before a client release.
+Open the Vite URL, normally http://localhost:5173. Website copy and sample hotel details live in `frontend/src/data/hotel.js`. Guest booking screens use the Django API. Staff screens use synthetic preview data. Rates, contact details and externally hosted photos should be verified before a client release.
 
 **Backend on Windows PowerShell**
 
@@ -49,3 +49,5 @@ See the [Phase 2 screen map and SEO setup](docs/PHASE2.md) and the [Phase 3 book
 ## Quick checks
 
 Run `npm ci && npm run build` from `frontend/` and `python manage.py check` from `backend/` using its virtual environment. Hosted settings require PostgreSQL and an explicit secret. Django's infrastructure admin is available at `/admin/` after migrations and explicit account creation.
+
+See the [Phase 4 guest booking and deployment guide](docs/PHASE4.md).

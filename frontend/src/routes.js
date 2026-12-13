@@ -2,7 +2,7 @@ import { rooms, links } from './data/hotel.js';
 
 const publicPages = {
   '/': ['Aurelia Hotel, Delhi | Rooms & Suites', 'Explore Aurelia Hotel in Delhi, browse rooms and suites, and plan a pay-at-property stay.'],
-  '/rooms': ['Rooms & Suites | Aurelia Hotel, Delhi', 'Compare Aurelia Hotel’s Deluxe Room, Premier Suite and Royal Residence by size, capacity and nightly rate.'],
+  '/rooms': ['Rooms & Suites | Aurelia Hotel, Delhi', 'Compare Aurelia Hotel’s Deluxe Room, Premier Suite and Royal Residence by size and capacity, then check live rates for your dates.'],
   '/amenities': ['Hotel Amenities | Aurelia Hotel, Delhi', 'Explore the dining, wellness and guest services featured at Aurelia Hotel in Delhi.'],
   '/gallery': ['Hotel Gallery | Aurelia Hotel, Delhi', 'Explore photographs of the guest rooms, hotel exterior and dining spaces at Aurelia Hotel.'],
   '/contact': ['Location & Contact | Aurelia Hotel, Delhi', 'Find location information and get help planning your stay at Aurelia Hotel in Delhi.'],

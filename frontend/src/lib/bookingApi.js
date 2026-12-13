@@ -1,0 +1,76 @@
+const apiOrigin = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+const confirmationKey = 'aurelia.confirmation.v1';
+
+export class BookingError extends Error {
+  constructor(message, { code, retryable = false } = {}) {
+    super(message);
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
+function apiError(response, body) {
+  if (response.status >= 500 || response.status === 429 || !body) {
+    return new BookingError('The booking service is temporarily unavailable. Please retry.', { retryable: true });
+  }
+  const detail = typeof body.detail === 'string' ? body.detail : Object.values(body).flat().find(value => typeof value === 'string');
+  return new BookingError(detail || 'Please check your details and try again.', { code: body.code });
+}
+
+async function request(path, { data, key, signal } = {}) {
+  if (!apiOrigin) throw new BookingError('Set VITE_API_BASE_URL to connect the booking service.');
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  if (signal?.aborted) cancel();
+  const timer = setTimeout(cancel, 75000);
+  try {
+    const response = await fetch(apiOrigin + '/api/v1/' + path, {
+      method: data ? 'POST' : 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(data ? { 'Content-Type': 'application/json' } : {}),
+        ...(key ? { 'Idempotency-Key': key } : {}),
+      },
+      credentials: 'omit',
+      cache: 'no-store',
+      body: data ? JSON.stringify(data) : undefined,
+      signal: controller.signal,
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) throw apiError(response, body);
+    return body;
+  } catch (error) {
+    if (error instanceof BookingError) throw error;
+    throw new BookingError('The booking service did not respond. It may still be starting. Please retry.', { retryable: true });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}
+
+export const bookingApi = {
+  rooms: signal => request('rooms/', { signal }),
+  availability: (stay, signal) => request('availability/?' + new URLSearchParams(stay), { signal }),
+  quote: (stay, signal) => request('quotes/', { data: stay, signal }),
+  book: (data, key) => request('bookings/', { data, key }),
+  lookup: data => request('bookings/lookup/', { data }),
+  cancel: data => request('bookings/cancel/', { data }),
+};
+
+export function saveConfirmation(booking) {
+  try {
+    window.sessionStorage.setItem(confirmationKey, JSON.stringify(booking));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function readConfirmation() {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(confirmationKey));
+  } catch {
+    return null;
+  }
+}

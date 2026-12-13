@@ -156,3 +156,8 @@ th { background: #eceee4; }
   .staff-nav nav a { font-size: .75rem; padding: 5px; }
   .staff-nav nav svg { width: 14px; }
 }
+
+.booking-identifier { overflow-wrap: anywhere; }
+.lookup-code { margin-block-start: 18px; }
+.lookup-code code { display: block; padding: 9px; background: var(--ivory); }
+.notice .button, .notice .text-link { margin-top: 10px; margin-right: 10px; }
