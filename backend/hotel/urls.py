@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import staff_views, views
 
 urlpatterns = [
     path("rooms/", views.Catalog.as_view(), name="room-catalog"),
@@ -9,6 +9,23 @@ urlpatterns = [
     path("bookings/", views.Book.as_view(), name="booking"),
     path("bookings/lookup/", views.Lookup.as_view(), name="booking-lookup"),
     path("bookings/cancel/", views.Cancel.as_view(), name="booking-cancel"),
+    path("staff/login/", staff_views.StaffLogin.as_view(), name="staff-login"),
+    path("staff/session/", staff_views.StaffSessionView.as_view(), name="staff-session"),
+    path("staff/schedule/", staff_views.StaffSchedule.as_view(), name="staff-schedule"),
+    path("staff/room-board/", staff_views.RoomBoard.as_view(), name="staff-room-board"),
+    path("staff/overview/", staff_views.Overview.as_view(), name="staff-overview"),
+    path("staff/settings/", staff_views.StaffProperty.as_view(), name="staff-settings"),
+    path("staff/inventory/", staff_views.Inventory.as_view(), name="staff-inventory"),
+    path("staff/inventory/types/<slug:slug>/", staff_views.StaffRoomType.as_view(), name="staff-room-type"),
+    path("staff/inventory/rooms/<str:number>/", staff_views.StaffRoom.as_view(), name="staff-room"),
+    path("staff/inventory/rates/", staff_views.StaffRate.as_view(), name="staff-rate"),
+    path("staff/rooms/<str:number>/housekeeping/", staff_views.Housekeeping.as_view(), name="staff-housekeeping"),
+    path("staff/reservations/<uuid:reference>/assign/", staff_views.Assign.as_view(), name="staff-assign"),
+    path("staff/reservations/<uuid:reference>/lifecycle/", staff_views.Lifecycle.as_view(), name="staff-lifecycle"),
+    path("staff/team/", staff_views.StaffTeam.as_view(), name="staff-team"),
+    path("staff/team/<int:member_id>/", staff_views.StaffTeamMember.as_view(), name="staff-team-member"),
+    path("staff/guests/", staff_views.StaffGuests.as_view(), name="staff-guests"),
+    path("staff/guests/<int:guest_id>/", staff_views.StaffGuest.as_view(), name="staff-guest"),
     path("staff/reservations/", views.StaffReservations.as_view(), name="staff-reservations"),
     path("staff/reservations/<uuid:reference>/", views.StaffReservation.as_view(), name="staff-reservation"),
     path("staff/walk-ins/", views.WalkIn.as_view(), name="walk-in"),

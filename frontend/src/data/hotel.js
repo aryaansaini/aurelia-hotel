@@ -21,6 +21,7 @@ export const links = {
   staff: [
     ['Overview', '/staff'], ['Reservations', '/staff/reservations'],
     ['Arrivals & departures', '/staff/arrivals'], ['Room board', '/staff/room-board'],
-    ['Rates & inventory', '/staff/rates'], ['Team', '/staff/team'], ['Settings', '/staff/settings'],
+    ['Rates & inventory', '/staff/rates'], ['Team', '/staff/team'], ['Guest records', '/staff/guests'],
+    ['Audit history', '/staff/audit'], ['Settings', '/staff/settings'],
   ],
 };

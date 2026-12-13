@@ -68,7 +68,7 @@ function BookingTotal({ data }) {
 
 function BookingReceipt({ booking, showToken = false }) {
   return <section className="panel summary" aria-label="Reservation details">
-    <h2>{booking.status === 'cancelled' ? 'Booking cancelled' : 'Booking confirmed'}</h2>
+    <h2>{({ cancelled: 'Booking cancelled', confirmed: 'Booking confirmed', checked_in: 'Checked in', checked_out: 'Checked out' })[booking.status] || 'Reservation'}</h2>
     <dl>
       <div><dt>Reference</dt><dd className="booking-identifier">{booking.reference}</dd></div>
       <div><dt>Stay</dt><dd>{booking.check_in} to {booking.check_out}</dd></div>

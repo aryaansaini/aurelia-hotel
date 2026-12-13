@@ -6,7 +6,7 @@ import { rooms } from './data/hotel.js';
 import { allPaths } from './routes.js';
 import { Home, HotelInfo, RoomDetail, Rooms } from './pages/Guest.jsx';
 import { Availability, BookingLookup, Checkout, Confirmation } from './pages/Booking.jsx';
-import { StaffConsole, StaffLogin } from './pages/Staff.jsx';
+import { StaffConsole } from './pages/Staff.jsx';
 
 const guestPages = {
   '/': () => <main><Home /></main>,
@@ -25,7 +25,6 @@ function Unavailable() {
 }
 
 export default function App({ path, search = '' }) {
-  if (path === '/staff/login') return <StaffLogin />;
   if (path.startsWith('/staff') && allPaths.includes(path)) return <StaffConsole path={path} search={search} />;
 
   const room = rooms.find(item => path === '/rooms/' + item.slug);

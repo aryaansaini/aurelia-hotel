@@ -161,3 +161,9 @@ th { background: #eceee4; }
 .lookup-code { margin-block-start: 18px; }
 .lookup-code code { display: block; padding: 9px; background: var(--ivory); }
 .notice .button, .notice .text-link { margin-top: 10px; margin-right: 10px; }
+
+.staff-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; padding: 0; border: 0; min-width: 0; }
+.staff-fields:empty { display: none; }
+.staff-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; align-items: start; }
+.staff-signout { display: flex; align-items: center; gap: 8px; color: inherit; background: transparent; border: 1px solid currentColor; padding: 8px 12px; width: fit-content; }
+.staff-main .stat strong { font-size: clamp(1.4rem, 3vw, 2rem); overflow-wrap: anywhere; }

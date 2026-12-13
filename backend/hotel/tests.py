@@ -140,8 +140,8 @@ class StaffTests(HotelFixture, TestCase):
         self.assertEqual(self.book(client=client, name="walk-in").status_code, 403)
 
     def test_property_and_role_boundaries(self):
-        for client in (APIClient(), self.actor(self.outsider)):
-            self.assertEqual(client.get(reverse("staff-reservations")).status_code, 403)
+        self.assertEqual(APIClient().get(reverse("staff-reservations")).status_code, 401)
+        self.assertEqual(self.actor(self.outsider).get(reverse("staff-reservations")).status_code, 403)
         self.assertEqual(self.actor(self.reception).get(reverse("audit")).status_code, 403)
         self.assertEqual(self.actor(self.reception).post(reverse("maintenance"), {}, format="json").status_code, 403)
         self.assertEqual(self.actor(self.admin).get(reverse("audit")).status_code, 200)

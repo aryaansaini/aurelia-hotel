@@ -2,9 +2,10 @@ const apiOrigin = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
 const confirmationKey = 'aurelia.confirmation.v1';
 
 export class BookingError extends Error {
-  constructor(message, { code, retryable = false } = {}) {
+  constructor(message, { code, retryable = false, status } = {}) {
     super(message);
     this.code = code;
+    this.status = status;
     this.retryable = retryable;
   }
 }
@@ -14,10 +15,10 @@ function apiError(response, body) {
     return new BookingError('The booking service is temporarily unavailable. Please retry.', { retryable: true });
   }
   const detail = typeof body.detail === 'string' ? body.detail : Object.values(body).flat().find(value => typeof value === 'string');
-  return new BookingError(detail || 'Please check your details and try again.', { code: body.code });
+  return new BookingError(detail || 'Please check your details and try again.', { code: body.code, status: response.status });
 }
 
-async function request(path, { data, key, signal } = {}) {
+async function request(path, { data, key, signal, token, method } = {}) {
   if (!apiOrigin) throw new BookingError('Set VITE_API_BASE_URL to connect the booking service.');
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -26,17 +27,19 @@ async function request(path, { data, key, signal } = {}) {
   const timer = setTimeout(cancel, 75000);
   try {
     const response = await fetch(apiOrigin + '/api/v1/' + path, {
-      method: data ? 'POST' : 'GET',
+      method: method || (data ? 'POST' : 'GET'),
       headers: {
         Accept: 'application/json',
         ...(data ? { 'Content-Type': 'application/json' } : {}),
         ...(key ? { 'Idempotency-Key': key } : {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
       credentials: 'omit',
       cache: 'no-store',
       body: data ? JSON.stringify(data) : undefined,
       signal: controller.signal,
     });
+    if (response.status === 204) return null;
     const body = await response.json().catch(() => null);
     if (!response.ok || !body) throw apiError(response, body);
     return body;
@@ -73,4 +76,9 @@ export function readConfirmation() {
   } catch {
     return null;
   }
+}
+
+
+export function staffApi(token, path, options = {}) {
+  return request('staff/' + path, { ...options, token });
 }

@@ -10,7 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .models import AuditEvent, Property, Reservation, RoomType, StaffMembership
+from .staff_auth import StaffTokenAuthentication
+from .models import AuditEvent, Property, Reservation, RoomType, StaffMembership, StaffSession
 from .serializers import BlockSerializer, BookingSerializer, DatesSerializer, LookupSerializer, QuoteSerializer, SearchSerializer
 
 
@@ -56,6 +57,7 @@ def staff_summary(reservation):
     return {
         **booking_summary(reservation),
         "source": reservation.source, "room": reservation.room.number,
+        "checked_in_at": reservation.checked_in_at, "checked_out_at": reservation.checked_out_at,
         "guest": {"name": reservation.guest.name, "email": reservation.guest.email, "phone": reservation.guest.phone},
     }
 
@@ -81,14 +83,18 @@ class PublicAPI(HotelAPI):
 
 
 class StaffAPI(HotelAPI):
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = [StaffTokenAuthentication, SessionAuthentication]
     permission_classes = [IsAuthenticated]
     roles = (StaffMembership.Role.ADMIN, StaffMembership.Role.RECEPTION)
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
         self.property = hotel_property()
-        if not StaffMembership.objects.filter(property=self.property, user=request.user, role__in=self.roles).exists():
+        memberships = StaffMembership.objects.filter(property=self.property, user=request.user, role__in=self.roles)
+        if isinstance(request.auth, StaffSession):
+            memberships = memberships.filter(pk=request.auth.membership_id)
+        self.membership = memberships.first()
+        if self.membership is None:
             raise PermissionDenied("This account lacks the required hotel role.")
 
 

@@ -46,7 +46,12 @@ def available_rooms(room_type, check_in, check_out, *, exclude_reservation=None)
     busy = RoomNight.objects.filter(date__gte=check_in, date__lt=check_out)
     if exclude_reservation is not None:
         busy = busy.exclude(reservation=exclude_reservation)
-    return Room.objects.filter(room_type=room_type, active=True).exclude(pk__in=Subquery(busy.values("room_id")))
+    rooms = Room.objects.filter(room_type=room_type, active=True).exclude(pk__in=Subquery(busy.values("room_id")))
+    today = hotel_today()
+    if check_in <= today < check_out:
+        overdue = Reservation.objects.filter(status=Reservation.Status.CHECKED_IN, check_out__lte=today)
+        rooms = rooms.exclude(pk__in=Subquery(overdue.values("room_id")))
+    return rooms
 
 
 def get_room_type(property, slug, guest_count):
@@ -187,7 +192,7 @@ def cancel_booking(property, reference, *, token=None, actor=None):
     reservation = guest_reservation(property, reference, token) if actor is None else get_reservation(property, reference)
     if reservation.status == Reservation.Status.CANCELLED:
         return reservation
-    if reservation.check_in < hotel_today():
+    if reservation.status != Reservation.Status.CONFIRMED or reservation.check_in < hotel_today():
         raise Conflict("not_cancellable", "Only upcoming confirmed reservations can be cancelled.")
     reservation.status = Reservation.Status.CANCELLED
     reservation.cancelled_at = timezone.now()
@@ -204,6 +209,8 @@ def block_room(property, number, start, end, reason, actor):
     room = property_rooms(property).filter(number=number).first()
     if room is None:
         raise NotFound("Room not found.")
+    if start == hotel_today() and Reservation.objects.filter(room=room, status=Reservation.Status.CHECKED_IN).exists():
+        raise Conflict("room_occupied", "Check out the current guest before blocking this room today.")
     block = MaintenanceBlock.objects.create(room=room, start=start, end=end, reason=reason)
     reserve_nights(room, nights, maintenance=block)
     AuditEvent.objects.create(property=property, actor=actor, action="maintenance.created", maintenance=block)

@@ -10,6 +10,8 @@ class Property(models.Model):
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=120)
     city = models.CharField(max_length=80, default="Delhi")
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=32, blank=True)
 
 
 class RoomType(models.Model):
@@ -29,9 +31,14 @@ class RoomType(models.Model):
 
 
 class Room(models.Model):
+    class Housekeeping(models.TextChoices):
+        CLEAN = "clean", "Clean"
+        DIRTY = "dirty", "Dirty"
+
     room_type = models.ForeignKey(RoomType, on_delete=models.PROTECT)
     number = models.CharField(max_length=24, unique=True)
     active = models.BooleanField(default=True)
+    housekeeping = models.CharField(max_length=12, choices=Housekeeping.choices, default=Housekeeping.CLEAN)
 
 
 class NightlyRate(models.Model):
@@ -71,6 +78,8 @@ class Reservation(models.Model):
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", "Confirmed"
         CANCELLED = "cancelled", "Cancelled"
+        CHECKED_IN = "checked_in", "Checked in"
+        CHECKED_OUT = "checked_out", "Checked out"
 
     class Source(models.TextChoices):
         WEBSITE = "website", "Website"
@@ -91,6 +100,8 @@ class Reservation(models.Model):
     request_hash = models.CharField(max_length=64)
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    checked_in_at = models.DateTimeField(null=True, blank=True)
+    checked_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -139,3 +150,10 @@ class AuditEvent(models.Model):
     maintenance = models.ForeignKey(MaintenanceBlock, null=True, blank=True, on_delete=models.PROTECT)
     details = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StaffSession(models.Model):
+    membership = models.ForeignKey(StaffMembership, on_delete=models.CASCADE)
+    token_hash = models.CharField(max_length=64, unique=True)
+    credential_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
