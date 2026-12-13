@@ -5,7 +5,7 @@ const publicPages = {
   '/rooms': ['Rooms & Suites | Aurelia Hotel, Delhi', 'Compare Aurelia Hotel’s Deluxe Room, Premier Suite and Royal Residence by size and capacity, then check live rates for your dates.'],
   '/amenities': ['Hotel Amenities | Aurelia Hotel, Delhi', 'Explore the dining, wellness and guest services featured at Aurelia Hotel in Delhi.'],
   '/gallery': ['Hotel Gallery | Aurelia Hotel, Delhi', 'Explore photographs of the guest rooms, hotel exterior and dining spaces at Aurelia Hotel.'],
-  '/contact': ['Location & Contact | Aurelia Hotel, Delhi', 'Find location information and get help planning your stay at Aurelia Hotel in Delhi.'],
+  '/contact': ['Contact & Directions | Aurelia Hotel, Delhi', 'Explore the Aurelia demo location in Connaught Place, New Delhi, with a Google Map and directions.'],
   ...Object.fromEntries(rooms.map(room => ['/rooms/' + room.slug, [
     room.name + ' | Aurelia Hotel, Delhi', room.description,
   ]])),

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, CalendarDays, Users } from 'lucide-react';
+import { warmBookingService } from '../lib/bookingApi.js';
 
 export function getStay(search) {
   const query = new URLSearchParams(search);
@@ -22,7 +23,7 @@ export default function BookingForm({ search = '', room }) {
   const [error, setError] = useState('');
   const dayAfter = start && getNextDate(start);
   return (
-    <form className="booking-form" action="/availability" onSubmit={event => {
+    <form className="booking-form" action="/availability" onFocus={warmBookingService} onSubmit={event => {
       if (!getStay(new URLSearchParams(new FormData(event.currentTarget))).valid) {
         event.preventDefault();
         setError('Choose a check-out after check-in for a stay of up to 30 nights.');

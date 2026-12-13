@@ -3,6 +3,7 @@ import secrets
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
+from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from rest_framework import serializers
@@ -47,19 +48,46 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(max_length=256, trim_whitespace=False, write_only=True)
 
 
-def issue_staff_session(request, property, credentials):
-    user = authenticate(request, **credentials)
-    membership = (
-        StaffMembership.objects.filter(property=property, user=user, role__in=StaffMembership.Role.values).first()
-        if user is not None else None
-    )
+@transaction.atomic
+def record_login_attempt(property, username):
+    membership = StaffMembership.objects.select_for_update().filter(
+        property=property, user__username=username, user__is_active=True,
+    ).first()
     if membership is None:
-        raise AuthenticationFailed("Invalid username or password.")
+        return None
     now = timezone.now()
-    StaffSession.objects.filter(membership=membership, expires_at__lte=now).delete()
-    token = secrets.token_urlsafe(32)
-    StaffSession.objects.create(
-        membership=membership, token_hash=token_digest(token.encode()),
-        credential_hash=user.get_session_auth_hash(), expires_at=now + timedelta(hours=4),
-    )
+    duration = timedelta(minutes=5)
+    if membership.login_window_started_at and now - membership.login_window_started_at < duration:
+        if membership.login_attempts >= 8:
+            raise AuthenticationFailed("Invalid username or password.")
+        membership.login_attempts += 1
+    else:
+        membership.login_window_started_at = now
+        membership.login_attempts = 1
+    membership.save(update_fields=["login_window_started_at", "login_attempts"])
+    return membership.pk
+
+
+def issue_staff_session(request, property, credentials):
+    member_id = record_login_attempt(property, credentials["username"])
+    user = authenticate(request, **credentials)
+    if user is None or member_id is None:
+        raise AuthenticationFailed("Invalid username or password.")
+
+    with transaction.atomic():
+        membership = StaffMembership.objects.select_for_update().filter(
+            pk=member_id, property=property, user=user, user__is_active=True, role__in=StaffMembership.Role.values,
+        ).first()
+        if membership is None:
+            raise AuthenticationFailed("Invalid username or password.")
+        membership.login_window_started_at = None
+        membership.login_attempts = 0
+        membership.save(update_fields=["login_window_started_at", "login_attempts"])
+        now = timezone.now()
+        StaffSession.objects.filter(membership=membership, expires_at__lte=now).delete()
+        token = secrets.token_urlsafe(32)
+        StaffSession.objects.create(
+            membership=membership, token_hash=token_digest(token.encode()),
+            credential_hash=user.get_session_auth_hash(), expires_at=now + timedelta(hours=4),
+        )
     return token

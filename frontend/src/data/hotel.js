@@ -25,3 +25,25 @@ export const links = {
     ['Audit history', '/staff/audit'], ['Settings', '/staff/settings'],
   ],
 };
+
+export const demoLocation = {
+  landmark: 'Jantar Mantar',
+  street: 'Sansad Marg, Connaught Place',
+  cityLine: 'New Delhi, Delhi 110001, India',
+  metro: 'Patel Chowk',
+};
+
+const landmarkAddress = [demoLocation.landmark, demoLocation.street, demoLocation.cityLine].join(', ');
+export const mapEmbedUrl = 'https://www.google.com/maps?' + new URLSearchParams({ q: landmarkAddress, z: 16, output: 'embed' });
+export const mapDirectionsUrl = 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, destination: landmarkAddress });
+
+
+const publicEmail = import.meta.env.VITE_HOTEL_EMAIL?.trim();
+const publicPhone = import.meta.env.VITE_HOTEL_PHONE?.trim();
+const phoneDigits = publicPhone?.replace(/[\s()-]/g, '');
+
+export const guestContact = {
+  email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(publicEmail || '') ? publicEmail : null,
+  phone: /^\+[1-9]\d{7,14}$/.test(phoneDigits || '') ? publicPhone : null,
+  phoneHref: /^\+[1-9]\d{7,14}$/.test(phoneDigits || '') ? 'tel:' + phoneDigits : null,
+};

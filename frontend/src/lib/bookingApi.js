@@ -1,5 +1,14 @@
 const apiOrigin = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
 const confirmationKey = 'aurelia.confirmation.v1';
+let warmupStarted = false;
+
+export function warmBookingService() {
+  if (!apiOrigin || warmupStarted) return;
+  warmupStarted = true;
+  fetch(apiOrigin + '/api/health/', {
+    method: 'GET', credentials: 'omit', keepalive: true, cache: 'no-store',
+  }).then(response => response.body?.cancel()).catch(() => {});
+}
 
 export class BookingError extends Error {
   constructor(message, { code, retryable = false, status } = {}) {

@@ -67,6 +67,8 @@ class StaffMembership(models.Model):
     property = models.ForeignKey(Property, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     role = models.CharField(max_length=20, choices=Role.choices)
+    login_window_started_at = models.DateTimeField(null=True, blank=True)
+    login_attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         constraints = [

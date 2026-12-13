@@ -65,6 +65,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 CORS_URLS_REGEX = r"^/api/"
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+SECURE_REFERRER_POLICY = "same-origin"
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Kolkata"

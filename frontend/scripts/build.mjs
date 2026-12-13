@@ -7,6 +7,7 @@ const root = process.cwd();
 const env = { ...loadEnv('production', root, 'VITE_'), ...process.env };
 const indexable = env.VITE_ALLOW_INDEXING === 'true';
 const origin = siteOrigin(env.VITE_SITE_URL);
+const apiOrigin = publicApiOrigin(env.VITE_API_BASE_URL);
 const output = resolve(root, 'dist');
 
 function siteOrigin(value) {
@@ -17,6 +18,25 @@ function siteOrigin(value) {
   }
   return url.origin;
 }
+
+function publicApiOrigin(value) {
+  if (!value) return '';
+  const url = new URL(value);
+  const secure = url.protocol === 'https:' || (
+    url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  );
+  if (!secure || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('VITE_API_BASE_URL must be an HTTPS origin or a local HTTP origin.');
+  }
+  return url.origin;
+}
+
+const contentPolicy = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self'",
+  "img-src 'self'", "font-src 'self'", "object-src 'none'",
+  "base-uri 'self'", "form-action 'self'", "frame-src https://www.google.com",
+  "connect-src 'self'" + (apiOrigin ? ' ' + apiOrigin : ''),
+].join('; ');
 
 function escape(value) {
   return String(value).replace(/[&<>"']/g, char =>
@@ -36,6 +56,8 @@ try {
     const page = getMetadata(path);
     const share = page.public && origin;
     const metadata = [
+      '<meta http-equiv="Content-Security-Policy" content="' + escape(contentPolicy) + '">',
+      '<meta name="referrer" content="no-referrer">',
       '<meta name="description" content="' + escape(page.description) + '">',
       '<meta name="robots" content="' + (indexable && page.public ? 'index,follow' : 'noindex,follow') + '">',
       ...(share ? [

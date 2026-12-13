@@ -62,13 +62,19 @@ function Inventory({ api }) {
 
 function Team({ api }) {
   const state = useStaffData(api, 'team/');
-  return <><SectionTitle title="Team access" copy="Assign hotel access to an existing Django account." />
+  return <><SectionTitle title="Team access" copy="Create a Reception login or assign hotel access to an existing account." />
     <StaffData state={state}>{data => <StaffTable title="Hotel accounts" headings={['Username','Role','Account','Action']}
       rows={data.members.map(member => [member.id,member.username,member.role,member.active ? 'Active' : 'Disabled',
         <StaffAction title="Revoke access" button="Revoke" fields={[]} confirm={'Revoke hotel access for '+member.username+'?'}
           submit={() => api('team/'+member.id+'/',{method:'DELETE'})} onDone={state.reload} />])} />}
     </StaffData>
-    <div className="flow-content"><StaffAction title="Grant or change access" fields={[
+    <div className="flow-content staff-card-grid"><StaffAction title="Create Reception login" button="Create Reception" resetOnSuccess
+      fields={[
+        {name:'username',label:'New username',maxLength:150,autoComplete:'off'},
+        {name:'email',label:'Email (optional)',type:'email',optional:true},
+        {name:'password',label:'Reception password',type:'password',maxLength:128,minLength:8,autoComplete:'new-password'},
+      ]} submit={values => api('team/reception/',{data:values})} onDone={state.reload} />
+    <StaffAction title="Grant or change access" fields={[
       {name:'username',label:'Django username',maxLength:150},
       {name:'role',label:'Role',value:'reception',options:[['reception','Reception'],['admin','Hotel Admin']]},
     ]} submit={values => api('team/',{data:values})} onDone={state.reload} /></div>

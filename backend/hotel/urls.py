@@ -23,6 +23,7 @@ urlpatterns = [
     path("staff/reservations/<uuid:reference>/assign/", staff_views.Assign.as_view(), name="staff-assign"),
     path("staff/reservations/<uuid:reference>/lifecycle/", staff_views.Lifecycle.as_view(), name="staff-lifecycle"),
     path("staff/team/", staff_views.StaffTeam.as_view(), name="staff-team"),
+    path("staff/team/reception/", staff_views.StaffReceptionAccount.as_view(), name="staff-reception-create"),
     path("staff/team/<int:member_id>/", staff_views.StaffTeamMember.as_view(), name="staff-team-member"),
     path("staff/guests/", staff_views.StaffGuests.as_view(), name="staff-guests"),
     path("staff/guests/<int:guest_id>/", staff_views.StaffGuest.as_view(), name="staff-guest"),

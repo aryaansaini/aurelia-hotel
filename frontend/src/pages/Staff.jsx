@@ -3,14 +3,14 @@ import { ArrowRight, LogOut } from 'lucide-react';
 import { Wordmark } from '../components/Header.jsx';
 import { Notice, SectionTitle } from '../components/UI.jsx';
 import { links, money } from '../data/hotel.js';
-import { staffApi } from '../lib/bookingApi.js';
+import { bookingApi, staffApi } from '../lib/bookingApi.js';
 import { StaffAction, StaffData, StaffLink, StaffTable, useStaffData } from './StaffUI.jsx';
 import { ManageHotel } from './StaffManagement.jsx';
 
 const receptionPaths = ['/staff', '/staff/reservations', '/staff/reservations/detail', '/staff/arrivals', '/staff/room-board'];
 const labels = { confirmed: 'Confirmed', cancelled: 'Cancelled', checked_in: 'Checked in', checked_out: 'Checked out' };
 
-function StaffLogin({ login }) {
+function StaffLogin({ login, logoutError }) {
   const [values, setValues] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
@@ -34,6 +34,7 @@ function StaffLogin({ login }) {
     <button className="button" disabled={working}>{working ? 'Signing in…' : 'Sign in'} <ArrowRight size={17} /></button>
     {working && <Notice title="Connecting to the hotel…" >The booking service may take about a minute to start after inactivity.</Notice>}
     {error && <Notice title={error} kind="error" />}
+    {logoutError && <Notice title={logoutError} kind="error" />}
     <a href="/">Return to the hotel website</a>
   </form></main>;
 }
@@ -45,34 +46,89 @@ function ReservationsTable({ rows, navigate, title = 'Reservations' }) {
       r.guest.name, r.room, r.check_in, r.check_out, labels[r.status]])} />;
 }
 
+function quoteFields({ room_type, check_in, check_out, guest_count }) {
+  return { room_type, check_in, check_out, guest_count: Number(guest_count) };
+}
+
 function WalkIn({ api, onDone }) {
   const catalog = useStaffData(api, 'room-board/');
   const pending = useRef(null);
+  const quoteAttempt = useRef(0);
+  const [quote, setQuote] = useState(null);
+  const [message, setMessage] = useState('');
+  const [checking, setChecking] = useState(false);
+
+  function invalidate(event) {
+    if (['room_type', 'check_in', 'check_out', 'guest_count'].includes(event.target.name) && !pending.current) {
+      quoteAttempt.current += 1;
+      setQuote(null);
+      setChecking(false);
+      setMessage('');
+    }
+  }
+
+  async function checkPrice(event) {
+    const query = quoteFields(Object.fromEntries(new FormData(event.currentTarget.form)));
+    if (!query.check_in || !query.check_out || query.check_out <= query.check_in || query.guest_count < 1) {
+      setMessage('Choose valid stay dates and a guest count.');
+      return;
+    }
+    const attempt = ++quoteAttempt.current;
+    setChecking(true);
+    setQuote(null);
+    setMessage('');
+    try {
+      const result = await bookingApi.quote(query);
+      if (attempt === quoteAttempt.current) setQuote({ ...result, query });
+    } catch (error) {
+      if (attempt === quoteAttempt.current) setMessage(error.message);
+    } finally {
+      if (attempt === quoteAttempt.current) setChecking(false);
+    }
+  }
+
   return <StaffData state={catalog}>{({ rooms, date }) => {
-    const types = [...new Map(rooms.filter(room => room.active).map(room => [room.room_type, room.room_type_name]))];
-    if (!types.length) return <Notice title="No active room types" />;
-    return <StaffAction title="Create walk-in" button="Save walk-in" fields={[
-      { name:'name', label:'Guest name', maxLength:120 }, { name:'email', label:'Guest email', type:'email' },
-      { name:'room_type', label:'Room type', value:types[0][0], options:types },
-      { name:'check_in', label:'Check-in', type:'date', value:date, min:date },
-      { name:'check_out', label:'Check-out', type:'date', min:date },
-      { name:'guest_count', label:'Guests', type:'number', min:1, max:20, value:1 },
-    ]} submit={async ({ name, email, ...dates }) => {
-      const data = { ...dates, guest_count:Number(dates.guest_count), guest:{ name,email } };
-      const serialized = JSON.stringify(data);
-      if (pending.current && pending.current.serialized !== serialized) {
-        throw new Error('Retry the original details to resolve the previous booking request before changing them.');
-      }
-      pending.current ||= { serialized, key:crypto.randomUUID() };
-      try {
-        const result = await api('walk-ins/', { data, key:pending.current.key });
-        pending.current = null;
-        return result;
-      } catch (error) {
-        if (!error.retryable) pending.current = null;
-        throw error;
-      }
-    }} onDone={onDone} />;
+    const types = [...new Map(rooms.filter(room => room.active && room.room_type_active).map(room => [room.room_type, room.room_type_name]))];
+    if (!types.length) return <Notice title="No active rooms available to book" />;
+    return <StaffAction title="Create walk-in" button={pending.current ? 'Retry booking' : 'Save walk-in'}
+      onChange={invalidate} disabled={!quote && !pending.current} fields={[
+        { name:'name', label:'Guest name', maxLength:120 }, { name:'email', label:'Guest email', type:'email' },
+        { name:'room_type', label:'Room type', value:types[0][0], options:types },
+        { name:'check_in', label:'Check-in', type:'date', value:date, min:date },
+        { name:'check_out', label:'Check-out', type:'date', min:date },
+        { name:'guest_count', label:'Guests', type:'number', min:1, max:20, value:1 },
+      ]} beforeButton={<div className="walk-in-quote">
+        <button className="button secondary" type="button" onClick={checkPrice} disabled={checking || Boolean(pending.current)}>
+          {checking ? 'Checking…' : 'Check price and availability'}
+        </button>
+        {message && <Notice kind="error" title={message} />}
+        {quote && <div role="status"><strong>Pay at property · {money(quote.total)}</strong>
+          <dl>{quote.nightly_prices.map(night => <div key={night.date}><dt>{night.date}</dt><dd>{money(night.amount)}</dd></div>)}</dl>
+        </div>}
+      </div>} submit={async ({ name, email, ...dates }) => {
+        const query = quoteFields(dates);
+        if (!quote || JSON.stringify(quote.query) !== JSON.stringify(query)) {
+          throw new Error('Check the price for these dates before saving.');
+        }
+        const data = { ...query, guest:{name,email}, expected_total:quote.total };
+        const serialized = JSON.stringify(data);
+        if (pending.current && pending.current.serialized !== serialized) {
+          throw new Error('Retry the original details to resolve the previous booking request before changing them.');
+        }
+        pending.current ||= { serialized, key:crypto.randomUUID() };
+        try {
+          const result = await api('walk-ins/', { data, key:pending.current.key });
+          pending.current = null;
+          return result;
+        } catch (error) {
+          if (!error.retryable) pending.current = null;
+          if (error.code === 'price_changed' || error.code === 'unavailable') {
+            setQuote(null);
+            setMessage('Inventory or price changed. Check availability again.');
+          }
+          throw error;
+        }
+      }} onDone={onDone} />;
   }}</StaffData>;
 }
 
@@ -182,7 +238,7 @@ export function StaffConsole({ path, search }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  if (!session) return <StaffLogin login={async credentials => {
+  if (!session) return <StaffLogin logoutError={logoutError} login={async credentials => {
     const { access_token: token } = await staffApi(null, 'login/', { data:credentials });
     const identity = await staffApi(token, 'session/');
     setLogoutError('');
@@ -215,6 +271,5 @@ export function StaffConsole({ path, search }) {
   </aside><main className="staff-main">
     <div className="staff-context">{session.property.name} · {admin ? 'Hotel Admin' : 'Reception'}</div>
     {screen}
-    {logoutError && <Notice title={logoutError} kind="error" />}
   </main></div>;
 }

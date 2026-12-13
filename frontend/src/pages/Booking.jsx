@@ -38,6 +38,7 @@ export function Availability({ search }) {
   const preferred = new URLSearchParams(search).get('room');
   const { data, loading, error, retry } = useBookingQuery(stay, bookingApi.availability);
   const available = data?.rooms.filter(room => !preferred || room.slug === preferred);
+  const soldOut = data?.sold_out?.filter(room => !preferred || room.slug === preferred) || [];
   return <main className="wrap section">
     <SectionTitle title="Room availability" copy="Compare available rooms and the total for your dates." />
     <BookingForm search={search} room={preferred} />
@@ -45,15 +46,16 @@ export function Availability({ search }) {
       {!stay && <Notice title="Choose your stay">Enter your dates and guest count to check availability.</Notice>}
       {loading && <Waiting title="Checking live availability…" />}
       {error && <FailedQuery error={error} retry={retry} />}
-      {available?.length === 0 && <Notice title="No rooms match your search">
+      {available?.length === 0 && <Notice title={soldOut.length ? 'Sold out for these dates' : 'No rooms match your search'}>
         {preferred ? <TextLink to={searchUrl('/availability', stay)}>Search all rooms</TextLink> : 'Try different dates or fewer guests.'}
       </Notice>}
       {available?.length > 0 && <div className="room-grid">{available.map(room => {
         const published = rooms.find(item => item.slug === room.slug);
         const card = { photo: 'hero', alt: photos.hero, ...published, ...room };
-        return <RoomCard key={room.slug} room={card} stay={stay} detailHref={published ? searchUrl('/rooms/' + room.slug, stay) : undefined}
+        return <RoomCard key={room.slug} room={card} stay={stay} detailHref={published ? searchUrl('/rooms/' + room.slug, stay) : searchUrl('/rooms', stay, room.slug)}
           href={searchUrl('/checkout', stay, room.slug)} />;
       })}</div>}
+      {soldOut.length > 0 && <div className="sold-out-list"><strong>Sold out</strong><span>{soldOut.map(room => room.name).join(', ')}</span></div>}
     </div>
   </main>;
 }

@@ -60,14 +60,14 @@ export function StaffData({ state, children }) {
   </>;
 }
 
-export function StaffAction({ title, submit, fields, button = 'Save', onDone, confirm }) {
+export function StaffAction({ title, submit, fields, button = 'Save', onDone, confirm, onChange, beforeButton, disabled = false, resetOnSuccess = false }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [working, setWorking] = useState(false);
   const busy = useRef(false);
-  return <form className="panel form-stack" onSubmit={async event => {
+  return <form className="panel form-stack" onChange={onChange} onSubmit={async event => {
     event.preventDefault();
-    if (busy.current || (confirm && !window.confirm(confirm))) return;
+    if (disabled || busy.current || (confirm && !window.confirm(confirm))) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
     busy.current = true;
@@ -76,6 +76,7 @@ export function StaffAction({ title, submit, fields, button = 'Save', onDone, co
     setMessage('');
     try {
       const result = await submit(values);
+      if (resetOnSuccess) form.reset();
       setMessage('Saved.');
       onDone?.(result);
     } catch (failure) {
@@ -93,7 +94,8 @@ export function StaffAction({ title, submit, fields, button = 'Save', onDone, co
         </select> : <input name={name} type={type} defaultValue={value} required={!optional} {...props} />}
       </label>)}
     </fieldset>
-    <button className="button" disabled={working}>{working ? 'Saving…' : button}</button>
+    {beforeButton}
+    <button className="button" disabled={working || disabled}>{working ? 'Saving…' : button}</button>
     {error && <Notice title={error} kind="error" />}
     {message && <p role="status">{message}</p>}
   </form>;

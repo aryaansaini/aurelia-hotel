@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { links } from '../data/hotel.js';
 
 export function Wordmark() {
@@ -7,10 +7,24 @@ export function Wordmark() {
 }
 
 export default function Header({ path }) {
-  return <header className="site-header"><div className="wrap header-inner">
+  const [open, setOpen] = useState(false);
+  return <header className="site-header" onKeyDown={event => {
+    if (event.key === 'Escape' && open) {
+      setOpen(false);
+      document.getElementById('guest-menu-toggle')?.focus();
+    }
+  }}><div className="wrap header-inner">
     <Wordmark />
-    <nav aria-label="Main navigation">{links.guest.map(([name, href]) =>
-      <a key={href} href={href} aria-current={path === href || path.startsWith(href + '/') ? 'page' : undefined}>{name}</a>)}</nav>
-    <a className="button head-cta" href="/#booking">Book your stay <ArrowUpRight size={16} /></a>
+    <nav id="guest-navigation" className={open ? 'guest-nav is-open' : 'guest-nav'} aria-label="Main navigation">
+      {links.guest.map(([name, href]) =>
+        <a key={href} href={href} aria-current={path === href || path.startsWith(href + '/') ? 'page' : undefined}>{name}</a>)}
+    </nav>
+    <div className="header-actions">
+      <a className="button head-cta" href="/#booking">Book your stay <ArrowUpRight size={16} aria-hidden="true" /></a>
+      <button id="guest-menu-toggle" className="menu-toggle" type="button" aria-controls="guest-navigation"
+        aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(value => !value)}>
+        {open ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
+      </button>
+    </div>
   </div></header>;
 }

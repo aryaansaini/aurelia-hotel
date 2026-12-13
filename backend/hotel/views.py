@@ -116,12 +116,15 @@ class Availability(PublicAPI):
         nights = services.validate_stay(start, end)
         candidates = RoomType.objects.filter(property=property, active=True, capacity__gte=data["guest_count"]).order_by("base_rate", "slug")
         results = []
+        sold_out = []
         for room_type in candidates:
             count = services.available_rooms(room_type, start, end).count()
             if count:
                 quote = services.price_stay(room_type, nights)
                 results.append({**room_card(room_type), "available_rooms": count, "total": str(quote["total"])})
-        return Response({"currency": "INR", "rooms": results})
+            else:
+                sold_out.append(room_card(room_type))
+        return Response({"currency": "INR", "rooms": results, "sold_out": sold_out})
 
 
 class Quote(PublicAPI):

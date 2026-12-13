@@ -1,7 +1,9 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
@@ -133,7 +135,8 @@ class RoomBoard(StaffAPI):
         ).values_list("room_id", flat=True))
         return Response({"date": today, "rooms": [{
             "number": room.number, "room_type": room.room_type.slug, "room_type_name": room.room_type.name,
-            "active": room.active, "housekeeping": room.housekeeping, "occupied": room.pk in occupied,
+            "active": room.active, "room_type_active": room.room_type.active,
+            "housekeeping": room.housekeeping, "occupied": room.pk in occupied,
             "reserved": bool(by_room.get(room.pk) and by_room[room.pk].reservation_id),
             "maintenance": bool(by_room.get(room.pk) and by_room[room.pk].maintenance_id),
         } for room in rooms]})
@@ -309,3 +312,36 @@ class StaffGuest(AdminAPI):
         serializer.save()
         ops.log_change(property, request.user, "guest.updated", details={"guest_id": guest.pk, "fields": sorted(serializer.validated_data)})
         return Response({"id": guest.pk, **serializer.data})
+
+
+class ReceptionAccountSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150, validators=get_user_model()._meta.get_field("username").validators)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+
+    def validate(self, data):
+        user = get_user_model()(username=data["username"], email=data.get("email", ""))
+        try:
+            validate_password(data["password"], user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": error.messages}) from error
+        return data
+
+
+class StaffReceptionAccount(AdminAPI):
+    @transaction.atomic
+    def post(self, request):
+        property = Property.objects.select_for_update().get(pk=self.property.pk)
+        data = validated(ReceptionAccountSerializer, request.data)
+        if get_user_model().objects.filter(username=data["username"]).exists():
+            raise Conflict("username_in_use", "That username already exists. Use Grant or change access for an existing account.")
+        try:
+            with transaction.atomic():
+                user = get_user_model().objects.create_user(**data)
+        except IntegrityError:
+            if get_user_model().objects.filter(username=data["username"]).exists():
+                raise Conflict("username_in_use", "That username already exists.")
+            raise
+        membership = StaffMembership.objects.create(property=property, user=user, role=StaffMembership.Role.RECEPTION)
+        ops.log_change(property, request.user, "staff.reception_created", details={"user_id": user.pk})
+        return Response(member_payload(membership), status=201)
