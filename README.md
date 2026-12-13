@@ -4,7 +4,7 @@ Aurelia's React/Vite hotel website and standalone Django API live in one reposit
 
 | Folder | Purpose |
 |---|---|
-| `frontend/` | Public hotel website, room cards and existing demo booking form |
+| `frontend/` | Public hotel website, demo booking and staff preview |
 | `backend/` | Django/DRF API scaffold and database readiness endpoint |
 | `docs/` | [Render Free + Neon deployment runbook](docs/DEPLOYMENT.md) |
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL, normally http://localhost:5173. Website copy and sample hotel details live in `frontend/src/data/hotel.js`. The booking form currently displays a demo message. Rates, contact details and externally hosted photos should be verified before a client release.
+Open the Vite URL, normally http://localhost:5173. Website copy and sample hotel details live in `frontend/src/data/hotel.js`. The booking and staff screens use synthetic preview data. Rates, contact details and externally hosted photos should be verified before a client release.
 
 **Backend on Windows PowerShell**
 
@@ -43,6 +43,8 @@ python3.12 -m venv .venv
 ```
 
 Open http://127.0.0.1:8000/api/health/. The API returns HTTP 200 with `{"status":"ok"}` when it can query the database and HTTP 503 with `{"status":"unavailable"}` when it cannot. Local settings default to SQLite. To use development PostgreSQL, copy `backend/.env.example` to `backend/.env` and set a development `DATABASE_URL`. Use a separate database for tests.
+
+See the [Phase 2 screen map and SEO setup](docs/PHASE2.md).
 
 ## Quick checks
 

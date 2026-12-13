@@ -1,43 +1,39 @@
-import React from "react";
-import { useState } from 'react';
-import { ArrowUpRight, CalendarDays, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, CalendarDays, Users } from 'lucide-react';
 
-export default function BookingForm() {
-  const [message, setMessage] = useState('');
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
-  const today = new Date().toLocaleDateString('en-CA');
+export function getStay(search) {
+  const query = new URLSearchParams(search);
+  const arrival = query.get('arrival') || '';
+  const departure = query.get('departure') || '';
+  const guests = Number(query.get('guests')) || 2;
+  const nights = (Date.parse(departure) - Date.parse(arrival)) / 86400000;
+  return { arrival, departure, guests, nights, valid: Number.isInteger(nights) && nights > 0 && nights <= 30 && [1, 2, 3, 4].includes(guests) };
+}
 
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    if (checkOut <= checkIn) {
-      setMessage('Check-out date must be after check-in date.');
-      return;
-    }
-
-    // TODO: Connect this form to your booking/availability backend.
-    setMessage('Demo only: live room availability is not connected yet.');
-  }
-
+export default function BookingForm({ search = '', room }) {
+  const { arrival, departure, guests } = getStay(search);
+  const [start, setStart] = useState(arrival);
+  const [end, setEnd] = useState(departure);
+  const [error, setError] = useState('');
   return (
-    <form id="booking" className="booking" onSubmit={handleSubmit}>
-      <label>
-        <span><CalendarDays size={15} /> CHECK IN</span>
-        <input type="date" min={today} value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required />
+    <form className="booking-form" action="/availability" onSubmit={event => {
+      if (!getStay(new URLSearchParams(new FormData(event.currentTarget))).valid) {
+        event.preventDefault();
+        setError('Choose a check-out after check-in for a stay of up to 30 nights.');
+      }
+    }}>
+      {room && <input type="hidden" name="room" value={room} />}
+      <label><span><CalendarDays size={16} /> Check-in</span>
+        <input type="date" name="arrival" required value={start} onChange={e => setStart(e.target.value)} />
       </label>
-      <label>
-        <span><CalendarDays size={15} /> CHECK OUT</span>
-        <input type="date" min={checkIn || today} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required />
+      <label><span><CalendarDays size={16} /> Check-out</span>
+        <input type="date" name="departure" required min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} />
       </label>
-      <label>
-        <span><Users size={15} /> GUESTS</span>
-        <select defaultValue="2" aria-label="Number of guests">
-          {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} {count === 1 ? 'Guest' : 'Guests'}</option>)}
-        </select>
+      <label><span><Users size={16} /> Guests</span>
+        <select name="guests" defaultValue={guests}>{[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} {n === 1 ? 'guest' : 'guests'}</option>)}</select>
       </label>
-      <button type="submit">CHECK AVAILABILITY <ArrowUpRight size={17} /></button>
-      {message && <p role="status">{message}</p>}
+      <button className="button" type="submit">Check availability <ArrowRight size={17} /></button>
+      {error && <p className="form-error" role="alert">{error}</p>}
     </form>
   );
 }

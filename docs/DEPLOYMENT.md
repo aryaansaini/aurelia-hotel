@@ -4,6 +4,8 @@ Use the same Git branch for a Render Static Site and a Render Free Web Service. 
 
 ## Render configuration
 
+The Phase 2 static build generates individual HTML pages. Use the [Phase 2 routing and SEO instructions](PHASE2.md) when deploying it.
+
 | Setting | Frontend Static Site | Backend Free Web Service |
 |---|---|---|
 | Root Directory | `frontend` | `backend` |
@@ -12,7 +14,7 @@ Use the same Git branch for a Render Static Site and a Render Free Web Service. 
 | Publish Directory | `dist` | — |
 | Start Command | — | `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT` |
 | Health Check Path | — | `/api/health/` |
-| Rewrite | Source `/*`, destination `/index.html`, action Rewrite | — |
+| Rewrite | See the Phase 2 routing instructions | — |
 
 Pin a supported Node.js version of 22 or newer and a Python 3.12 patch version in the dashboard, matching the versions used for your release checks where possible. A deploy with only root documentation changes does not need to rebuild either service.
 
@@ -45,7 +47,7 @@ Use Render's environment controls for secrets. Vite variables are public. Keep c
 
 3. If infrastructure admin access is needed, run `python manage.py createsuperuser --settings=config.settings.local` against that same demo database and enter credentials interactively. Run the project's demo seed command once it exists. This scaffold has no room/reservation models or seed command. Clear the temporary database environment value after setup.
 4. Set backend environment variables and deploy the API. Open its HTTPS health URL and verify HTTP 200 with `{"status":"ok"}`. Confirm that admin static assets load. Deploy the static site with the actual API origin available during its build.
-5. Load the frontend HTTPS URL and refresh a deep path to verify the SPA rewrite. Confirm the browser can reach the health endpoint from the approved frontend origin and that the API omits the CORS allow-origin header for an unapproved origin. Record the working commit and both URLs.
+5. Load the frontend HTTPS URL and refresh a deep path to verify the route returns its own HTML. Confirm the browser can reach the health endpoint from the approved frontend origin and that the API omits the CORS allow-origin header for an unapproved origin. Record the working commit and both URLs.
 
 Free Render APIs can take roughly a minute to wake after an idle period. Open the health URL shortly before a demo. Render's local filesystem is ephemeral. Store persistent database records in Neon.
 

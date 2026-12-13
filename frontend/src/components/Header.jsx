@@ -1,46 +1,16 @@
-import React from "react";
+import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { links } from '../data/hotel.js';
 
-import { useState } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+export function Wordmark() {
+  return <a className="wordmark" href="/" aria-label="Aurelia Hotel home"><span aria-hidden="true">A</span><strong>AURELIA<small>HOTEL · DELHI</small></strong></a>;
+}
 
-const links = [
-  { label: 'Home', target: 'home' },
-  { label: 'About', target: 'about' },
-  { label: 'Rooms', target: 'rooms' },
-  { label: 'Experiences', target: 'experiences' },
-  { label: 'Contact', target: 'contact' },
-];
-
-export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  return (
-    <header>
-      <a className="logo" href="#home">
-        AURELIA <small>HOTEL & SPA</small>
-      </a>
-
-      <nav className={isMenuOpen ? 'show' : ''} aria-label="Main navigation">
-        {links.map((link) => (
-          <a key={link.target} href={`#${link.target}`} onClick={() => setIsMenuOpen(false)}>
-            {link.label}
-          </a>
-        ))}
-      </nav>
-
-      <a className="topbtn" href="#booking">
-        BOOK YOUR STAY <ArrowUpRight size={16} />
-      </a>
-
-      <button
-        type="button"
-        className="menu"
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-        aria-expanded={isMenuOpen}
-      >
-        {isMenuOpen ? <X /> : <Menu />}
-      </button>
-    </header>
-  );
+export default function Header({ path }) {
+  return <header className="site-header"><div className="wrap header-inner">
+    <Wordmark />
+    <nav aria-label="Main navigation">{links.guest.map(([name, href]) =>
+      <a key={href} href={href} aria-current={path === href || path.startsWith(href + '/') ? 'page' : undefined}>{name}</a>)}</nav>
+    <a className="button head-cta" href="/#booking">Book your stay <ArrowUpRight size={16} /></a>
+  </div></header>;
 }

@@ -1,32 +1,26 @@
+export const rooms = [
+  { slug: 'deluxe-room', name: 'Deluxe Room', photo: 'deluxe', alt: 'Deluxe room with a neatly made bed and warm bedside lighting', rate: 8500, size: 32, capacity: 2, bed: 'King bed', description: 'A quiet retreat with soft linens, warm finishes and space to unwind after a day in Delhi.' },
+  { slug: 'premier-suite', name: 'Premier Suite', photo: 'suite', alt: 'Premier suite with a bed, seating and soft natural light', rate: 14500, size: 48, capacity: 3, bed: 'King bed', description: 'Settle into a generous suite with a separate seating area and room for a slower morning.' },
+  { slug: 'royal-residence', name: 'Royal Residence', photo: 'residence', alt: 'Spacious guest room with a king bed and lounge chairs', rate: 24000, size: 72, capacity: 4, bed: 'King bed + daybed', description: 'A spacious residence for longer stays, with an inviting lounge and room to spread out.' },
+];
 
-export const hotel = {
-  name: 'Aurelia Hotel',
-  address: 'Delhi, India',
-  phone: '7668487832',
-  email: 'hello@aureliahotel.com',
+export const photos = {
+  hero: 'Hotel exterior surrounded by greenery',
+  dining: 'Dining room with warmly lit tables',
 };
 
-const photoIds = [
-  'photo-1571896349842-33c89424de2d',
-  'photo-1611892440504-42a792e24d32',
-  'photo-1590490360182-c33d57733427',
-  'photo-1566665797739-1674de7a421a',
-  'photo-1414235077428-338989a2e8c0',
-  'photo-1540555700478-4be289fbecef',
-];
+export const money = amount => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+}).format(amount);
 
-export function hotelPhoto(index, width = 900) {
-  return `https://images.unsplash.com/${photoIds[index]}?w=${width}&q=85`;
-}
-
-export const rooms = [
-  { name: 'Deluxe Room', price: '₹8,500', photoIndex: 1 },
-  { name: 'Premier Suite', price: '₹14,500', photoIndex: 2 },
-  { name: 'Royal Residence', price: '₹24,000', photoIndex: 3 },
-];
-
-export const experiences = [
-  { name: 'Poolside Serenity', photoIndex: 0 },
-  { name: 'Fine Dining', photoIndex: 4 },
-  { name: 'The Aurelia Spa', photoIndex: 5 },
-];
+export const links = {
+  guest: [
+    ['Rooms & suites', '/rooms'], ['Amenities', '/amenities'],
+    ['Gallery', '/gallery'], ['Contact', '/contact'],
+  ],
+  staff: [
+    ['Overview', '/staff'], ['Reservations', '/staff/reservations'],
+    ['Arrivals & departures', '/staff/arrivals'], ['Room board', '/staff/room-board'],
+    ['Rates & inventory', '/staff/rates'], ['Team', '/staff/team'], ['Settings', '/staff/settings'],
+  ],
+};

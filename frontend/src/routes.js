@@ -1,0 +1,30 @@
+import { rooms, links } from './data/hotel.js';
+
+const publicPages = {
+  '/': ['Aurelia Hotel, Delhi | Rooms & Suites', 'Explore Aurelia Hotel in Delhi, browse rooms and suites, and plan a pay-at-property stay.'],
+  '/rooms': ['Rooms & Suites | Aurelia Hotel, Delhi', 'Compare Aurelia Hotel’s Deluxe Room, Premier Suite and Royal Residence by size, capacity and nightly rate.'],
+  '/amenities': ['Hotel Amenities | Aurelia Hotel, Delhi', 'Explore the dining, wellness and guest services featured at Aurelia Hotel in Delhi.'],
+  '/gallery': ['Hotel Gallery | Aurelia Hotel, Delhi', 'Explore photographs of the guest rooms, hotel exterior and dining spaces at Aurelia Hotel.'],
+  '/contact': ['Location & Contact | Aurelia Hotel, Delhi', 'Find location information and get help planning your stay at Aurelia Hotel in Delhi.'],
+  ...Object.fromEntries(rooms.map(room => ['/rooms/' + room.slug, [
+    room.name + ' | Aurelia Hotel, Delhi', room.description,
+  ]])),
+};
+
+const privatePages = {
+  '/availability': 'Room availability', '/checkout': 'Checkout', '/confirmation': 'Booking confirmation',
+  '/booking-lookup': 'Find a booking', '/staff/login': 'Staff sign in',
+  '/staff/reservations/detail': 'Reservation details',
+  ...Object.fromEntries(links.staff.map(([label, path]) => [path, label])),
+};
+
+export const publicPaths = Object.keys(publicPages);
+export const allPaths = [...publicPaths, ...Object.keys(privatePages)];
+export const normalizePath = path => path.replace(/\/+$/, '') || '/';
+
+export function getMetadata(path) {
+  const page = publicPages[path];
+  if (Array.isArray(page)) return { title: page[0], description: page[1], public: true };
+  const label = Object.hasOwn(privatePages, path) ? privatePages[path] : 'Page unavailable';
+  return { title: label + ' | Aurelia Hotel', description: 'Aurelia Hotel', public: false };
+}
