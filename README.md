@@ -44,7 +44,7 @@ python3.12 -m venv .venv
 
 Open http://127.0.0.1:8000/api/health/. The API returns HTTP 200 with `{"status":"ok"}` when it can query the database and HTTP 503 with `{"status":"unavailable"}` when it cannot. Local settings default to SQLite. To use development PostgreSQL, copy `backend/.env.example` to `backend/.env` and set a development `DATABASE_URL`. Use a separate database for tests.
 
-See the [Phase 2 screen map and SEO setup](docs/PHASE2.md).
+See the [Phase 2 screen map and SEO setup](docs/PHASE2.md) and the [Phase 3 booking API and seed guide](docs/PHASE3.md).
 
 ## Quick checks
 

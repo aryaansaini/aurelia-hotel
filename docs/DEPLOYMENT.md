@@ -45,7 +45,7 @@ Use Render's environment controls for secrets. Vite variables are public. Keep c
 
    Local settings here are used only for management commands. The Render API uses hosted settings. Windows users should run the equivalent commands with `.\.venv\Scripts\python.exe`.
 
-3. If infrastructure admin access is needed, run `python manage.py createsuperuser --settings=config.settings.local` against that same demo database and enter credentials interactively. Run the project's demo seed command once it exists. This scaffold has no room/reservation models or seed command. Clear the temporary database environment value after setup.
+3. If infrastructure admin access is needed, run `python manage.py createsuperuser --settings=config.settings.local` against that same demo database and enter credentials interactively. Run `python manage.py seed_demo --settings=config.settings.local` on the dedicated demo database when desired. See the [Phase 3 guide](PHASE3.md) for staff memberships and verification. Clear the temporary database environment value after setup.
 4. Set backend environment variables and deploy the API. Open its HTTPS health URL and verify HTTP 200 with `{"status":"ok"}`. Confirm that admin static assets load. Deploy the static site with the actual API origin available during its build.
 5. Load the frontend HTTPS URL and refresh a deep path to verify the route returns its own HTML. Confirm the browser can reach the health endpoint from the approved frontend origin and that the API omits the CORS allow-origin header for an unapproved origin. Record the working commit and both URLs.
 
