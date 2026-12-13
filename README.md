@@ -1,27 +1,49 @@
-# Aurelia Hotel — React single-page website
+# Aurelia Hotel
+
+Aurelia's React/Vite hotel website and standalone Django API live in one repository.
+
+| Folder | Purpose |
+|---|---|
+| `frontend/` | Public hotel website, room cards and existing demo booking form |
+| `backend/` | Django/DRF API scaffold and database readiness endpoint |
+| `docs/` | [Render Free + Neon deployment runbook](docs/DEPLOYMENT.md) |
 
 ## Run locally
 
-```bash
-npm install
+Use Node.js 22 or newer and Python 3.12. Open two terminals in the repository root.
+
+**Frontend**
+
+```sh
+cd frontend
+npm ci
 npm run dev
 ```
 
-Open the local URL shown by Vite (normally http://localhost:5173).
+Open the Vite URL, normally http://localhost:5173. Website copy and sample hotel details live in `frontend/src/data/hotel.js`. The booking form currently displays a demo message. Rates, contact details and externally hosted photos should be verified before a client release.
 
-## Where to edit
+**Backend on Windows PowerShell**
 
-- `src/data/hotel.js`: hotel address, phone, email, room cards, prices and photo IDs.
-- `src/components/Header.jsx`: navigation and mobile menu.
-- `src/components/BookingForm.jsx`: check-in, check-out and guest form (demo only).
-- `src/components/Footer.jsx`: contact details and footer links.
-- `src/App.jsx`: page sections, content and layout.
-- `src/style.css`: colors, typography, spacing and mobile styles.
-- `index.html`: page title and SEO description.
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
 
-## Important
+**Backend on macOS/Linux**
 
-- `hello@aureliahotel.com` is a proposed email address, **not a verified working mailbox**. Replace it with an email you own before publishing.
-- Room rates, amenities, statistics and photos are placeholders.
-- Booking availability is not connected to a backend; submitting the form only displays a demo message.
-- Photos load from Unsplash and require internet access.
+```sh
+cd backend
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+
+Open http://127.0.0.1:8000/api/health/. The API returns HTTP 200 with `{"status":"ok"}` when it can query the database and HTTP 503 with `{"status":"unavailable"}` when it cannot. Local settings default to SQLite. To use development PostgreSQL, copy `backend/.env.example` to `backend/.env` and set a development `DATABASE_URL`. Use a separate database for tests.
+
+## Quick checks
+
+Run `npm ci && npm run build` from `frontend/` and `python manage.py check` from `backend/` using its virtual environment. Hosted settings require PostgreSQL and an explicit secret. Django's infrastructure admin is available at `/admin/` after migrations and explicit account creation.
