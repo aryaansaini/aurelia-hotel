@@ -62,3 +62,11 @@ One point per named gate in each row. A gate earns a point only when supported b
 3. Rehearse guest booking, lookup and cancellation, staff roles, walk-ins, pricing, maintenance and room upload on the hosted stack. Inspect server logs for errors and remove any sensitive diagnostic output.
 4. Confirm legal entity, verified contacts, address, photos, privacy request process, retention and accepted booking terms. Have the owner and qualified legal reviewer approve the public copy.
 5. Once approved, configure the canonical HTTPS URL, publish and validate the live sitemap and Search Console. Add analytics only with an approved account, event schema and consent setup where applicable.
+
+## Follow-up changes
+
+The guest entry no longer loads the staff console JavaScript. Staff HTML still pre-renders and the console loads on staff routes. Hosted deployments can now share throttle counters using Django's Redis cache through `DJANGO_CACHE_URL`. Set `DJANGO_THROTTLE_NUM_PROXIES` only after verifying the trusted forwarding chain. The default zero ignores forwarded IP values and can group clients behind the same ingress. DRF request limits still use a non-atomic cache update. Use ingress protection for strict abuse limits.
+
+The build reduced the guest entry from 294 kB to 271 kB (89.2 to 83.5 kB gzip). Chromium verified that the guest homepage does not request the staff chunk and that staff sign-in, sign-out and four authenticated screens work at nine viewport widths. SQLite passed 23 tests and skipped three PostgreSQL-only tests. The Redis settings were checked with a synthetic URL. Live cache connectivity remains pending.
+
+A full launch decision still depends on testing the actual hosted domains, cache, proxy, database recovery and release workflows, and on approved hotel and legal information.

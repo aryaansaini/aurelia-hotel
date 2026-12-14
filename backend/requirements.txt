@@ -7,3 +7,5 @@ django-cors-headers>=4.7,<5
 python-dotenv>=1,<2
 whitenoise>=6.9,<7
 Pillow>=12.1,<13
+
+redis>=5,<8

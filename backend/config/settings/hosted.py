@@ -18,6 +18,26 @@ if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
 
 CORS_ALLOWED_ORIGINS = env_list("DJANGO_CORS_ALLOWED_ORIGINS")
 
+# Set this to the number of trusted forwarding proxies after verifying the
+# ingress topology. Zero uses the direct peer and ignores forwarded IPs.
+proxy_count = os.getenv("DJANGO_THROTTLE_NUM_PROXIES", "0")
+if not proxy_count.isascii() or not proxy_count.isdecimal():
+    raise ImproperlyConfigured("Set DJANGO_THROTTLE_NUM_PROXIES to a non-negative integer.")
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": int(proxy_count)}
+
+if redis_url := os.getenv("DJANGO_CACHE_URL"):
+    if not redis_url.startswith(("redis://", "rediss://")):
+        raise ImproperlyConfigured("Set DJANGO_CACHE_URL to a Redis URL.")
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": redis_url,
+            "KEY_PREFIX": "aurelia",
+            "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2},
+        },
+    }
+
+
 database_url = os.getenv("DATABASE_URL")
 if not database_url or not database_url.startswith(("postgres://", "postgresql://")):
     raise ImproperlyConfigured("Set a PostgreSQL DATABASE_URL for hosted settings.")
