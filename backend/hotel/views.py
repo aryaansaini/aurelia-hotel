@@ -10,6 +10,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from . import services
@@ -151,7 +152,19 @@ class Quote(PublicAPI):
         return Response({**prices, "total": str(prices["total"]), "currency": "INR", "payment_method": "pay_at_property"})
 
 
+class BookingWriteThrottle(AnonRateThrottle):
+    scope = "booking_write"
+    rate = "10/minute"
+
+
+class BookingAccessThrottle(AnonRateThrottle):
+    scope = "booking_access"
+    rate = "30/minute"
+
+
 class Book(PublicAPI):
+    throttle_classes = [BookingWriteThrottle]
+
     def post(self, request):
         data = validated(BookingSerializer, request.data)
         reservation, created = services.create_booking(hotel_property(), data=data, key=idempotency_key(request))
@@ -161,6 +174,8 @@ class Book(PublicAPI):
 
 
 class Lookup(PublicAPI):
+    throttle_classes = [BookingAccessThrottle]
+
     def post(self, request):
         credentials = validated(LookupSerializer, request.data)
         reservation = services.guest_reservation(hotel_property(), credentials["reference"], credentials["lookup_token"])
@@ -168,6 +183,8 @@ class Lookup(PublicAPI):
 
 
 class Cancel(PublicAPI):
+    throttle_classes = [BookingAccessThrottle]
+
     def post(self, request):
         credentials = validated(LookupSerializer, request.data)
         return Response(booking_summary(services.cancel_booking(

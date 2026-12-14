@@ -69,6 +69,9 @@ try {
         '<meta property="og:url" content="' + escape(origin + path) + '">',
         '<meta property="og:image" content="' + escape(origin + '/images/share.jpg') + '">',
         '<meta name="twitter:card" content="summary_large_image">',
+        '<meta name="twitter:title" content="' + escape(page.title) + '">',
+        '<meta name="twitter:description" content="' + escape(page.description) + '">',
+        '<meta name="twitter:image" content="' + escape(origin + '/images/share.jpg') + '">',
       ] : []),
     ];
     const html = template.replace(/<title>[^<]*<\/title>/, () => '<title>' + escape(page.title) + '</title>')

@@ -7,6 +7,7 @@ from threading import Barrier
 from unittest import skipUnless
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import close_old_connections, connection
 from django.test import TestCase, TransactionTestCase
@@ -20,6 +21,7 @@ from .services import hotel_today
 class HotelFixture:
     def setUp(self):
         super().setUp()
+        cache.clear()
         self.property = Property.objects.create(slug="aurelia-delhi", name="Aurelia")
         self.room_type = RoomType.objects.create(property=self.property, slug="deluxe-room", name="Deluxe", capacity=2, base_rate=Decimal("8500.00"))
         self.room = Room.objects.create(room_type=self.room_type, number="101")
@@ -38,6 +40,16 @@ class HotelFixture:
 
 
 class BookingTests(HotelFixture, TestCase):
+    def test_public_booking_rate_limit(self):
+        client = APIClient()
+        for _ in range(10):
+            self.assertEqual(client.post(reverse("booking"), {}, format="json").status_code, 400)
+        limited = client.post(reverse("booking"), {}, format="json")
+        self.assertEqual(limited.status_code, 429)
+        self.assertIn("Retry-After", limited)
+        other = client.post(reverse("booking"), {}, format="json", REMOTE_ADDR="192.0.2.1")
+        self.assertEqual(other.status_code, 400)
+
     def test_catalog_availability_and_server_pricing(self):
         NightlyRate.objects.create(room_type=self.room_type, date=self.start, amount=Decimal("9000.50"))
         client = APIClient()

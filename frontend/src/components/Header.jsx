@@ -3,7 +3,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { links } from '../data/hotel.js';
 
 export function Wordmark() {
-  return <a className="wordmark" href="/" aria-label="Aurelia Hotel home"><span aria-hidden="true">A</span><strong>AURELIA<small>HOTEL · DELHI</small></strong></a>;
+  return <a className="wordmark" href="/"><span aria-hidden="true">A</span><strong>AURELIA<small>HOTEL · DELHI</small></strong></a>;
 }
 
 export default function Header({ path }) {

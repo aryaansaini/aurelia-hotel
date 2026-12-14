@@ -6,7 +6,7 @@ import { rooms } from './data/hotel.js';
 import { allPaths } from './routes.js';
 import { CatalogRoom, Home, HotelInfo, Rooms } from './pages/Guest.jsx';
 import { Availability, BookingLookup, Checkout, Confirmation } from './pages/Booking.jsx';
-import Policies from './pages/Policies.jsx';
+import Policies, { Privacy, Terms } from './pages/Policies.jsx';
 import { StaffConsole } from './pages/Staff.jsx';
 
 const guestPages = {
@@ -19,11 +19,11 @@ const guestPages = {
   '/amenities': HotelInfo,
   '/gallery': HotelInfo,
   '/contact': HotelInfo,
-  '/policies': Policies,
+  '/policies': Policies, '/privacy': Privacy, '/terms': Terms,
 };
 
 function Unavailable() {
-  return <main className="wrap section"><SectionTitle title="Page unavailable" /><TextLink to="/">Return to Aurelia Hotel</TextLink></main>;
+  return <main className="wrap section"><SectionTitle title="Page unavailable" /><p>This page may have moved or the address may be incorrect.</p><div className="location-lookup"><TextLink to="/">Return to Aurelia Hotel</TextLink></div><TextLink to="/rooms">Browse rooms</TextLink></main>;
 }
 
 export default function App({ path, search = '' }) {

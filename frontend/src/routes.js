@@ -1,6 +1,8 @@
 import { rooms, links } from './data/hotel.js';
 
 const publicPages = {
+  '/privacy': ['Privacy Policy | Aurelia Hotel', 'Learn what Aurelia stores for bookings and staff access, and how Google Maps is loaded.'],
+  '/terms': ['Terms of Use | Aurelia Hotel', 'Read the terms for using the Aurelia hotel demonstration and its pay-at-property booking flow.'],
   '/policies': ['Hotel Policies | Aurelia Hotel', 'Read Aurelia’s demo booking, payment, cancellation and privacy information.'],
   '/': ['Aurelia Hotel, Delhi | Rooms & Suites', 'Explore Aurelia Hotel in Delhi, browse rooms and suites, and plan a pay-at-property stay.'],
   '/rooms': ['Rooms & Suites | Aurelia Hotel, Delhi', 'Compare Aurelia Hotel’s Deluxe Room, Premier Suite and Royal Residence by size and capacity, then check live rates for your dates.'],
