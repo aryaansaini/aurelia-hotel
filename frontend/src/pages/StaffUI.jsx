@@ -69,7 +69,11 @@ export function StaffAction({ title, submit, fields, button = 'Save', onDone, co
     event.preventDefault();
     if (disabled || busy.current || (confirm && !window.confirm(confirm))) return;
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form));
+    const data = new FormData(form);
+    const values = Object.fromEntries(data);
+    for (const field of fields.filter(item => item.type === 'file' && item.multiple)) {
+      values[field.name] = data.getAll(field.name).filter(file => file.size > 0);
+    }
     busy.current = true;
     setWorking(true);
     setError('');
@@ -91,7 +95,7 @@ export function StaffAction({ title, submit, fields, button = 'Save', onDone, co
       {fields.map(({ name, label, options, type = 'text', value = '', optional, ...props }) => <label key={name}>{label}
         {options ? <select name={name} defaultValue={value} required={!optional}>
           {options.map(([option, caption]) => <option value={option} key={option}>{caption}</option>)}
-        </select> : <input name={name} type={type} defaultValue={value} required={!optional} {...props} />}
+        </select> : <input name={name} type={type} defaultValue={type === 'file' ? undefined : value} required={!optional} {...props} />}
       </label>)}
     </fieldset>
     {beforeButton}

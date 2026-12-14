@@ -13,20 +13,32 @@ function Inventory({ api }) {
     const types = data.room_types.map(item => [item.slug,item.name]);
     const numbers = data.rooms.map(room => [room.number,room.number]);
     return <>
-      <StaffTable title="Room types" headings={['Room type', 'Capacity', 'Nightly rate', 'Status', 'Action']}
-        rows={data.room_types.map(item => [item.slug,item.name,item.capacity,money(item.base_rate),item.active ? 'Active' : 'Inactive',
+      <StaffTable title="Room types" headings={['Room type', 'Capacity', 'Nightly rate', 'Photos', 'Status', 'Action']}
+        rows={data.room_types.map(item => [item.slug,item.name,item.capacity,money(item.base_rate),item.photos?.length ?? 0,item.active ? 'Active' : 'Inactive',
           <button type="button" onClick={() => setSelected(item.slug)}>Edit {item.name}</button>])} />
       <div className="staff-card-grid flow-content">
-        <StaffAction key={selected || 'new'} title={chosen ? 'Edit room type' : 'Add room type'} fields={[
+        <StaffAction key={chosen?.slug || 'new'} title={chosen ? 'Edit room type' : 'Add room type'} fields={[
           ...(!chosen ? [{name:'slug',label:'Room type slug',pattern:'[a-z0-9-]+',maxLength:50}] : []),
           {name:'name',label:'Name',value:chosen?.name,maxLength:120},
           {name:'description',label:'Description',value:chosen?.description,optional:true},
+          {name:'size',label:'Room size (m²)',type:'number',min:1,max:32767,value:chosen?.size ?? '',optional:true},
+          {name:'bed',label:'Bed setup',value:chosen?.bed,maxLength:100,optional:true},
+          {name:'amenities',label:'Amenities (comma separated)',value:chosen?.amenities,maxLength:300,optional:true},
+          ...(!chosen ? [{name:'room_number',label:'First physical room number (optional)',maxLength:24,optional:true}] : []),
+          {name:'photos',label:'Room photos · up to 4 (JPG, PNG, WebP)',type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,optional:true},
           {name:'capacity',label:'Guest capacity',type:'number',min:1,value:chosen?.capacity || 2},
           {name:'base_rate',label:'Base nightly rate (INR)',type:'number',min:0,step:0.01,value:chosen?.base_rate},
           {name:'active',label:'Status',value:String(chosen?.active ?? true),options:enabled},
-        ]} submit={({slug,...values}) => api('inventory/types/' + encodeURIComponent(chosen?.slug || slug) + '/', {
-          method:'PUT', data:{...values,active:values.active==='true',capacity:Number(values.capacity)},
-        })} onDone={state.reload} />
+        ]} beforeButton={<small>Choose photos to replace the gallery. Add an active physical room to accept bookings.</small>}
+          submit={({slug,photos,...values}) => {
+            if (photos.length > 4 || photos.some(photo => photo.size > 4 * 1024 * 1024)) {
+              throw new Error('Choose up to four photos, each 4 MB or smaller.');
+            }
+            const data = new FormData();
+            for (const [key, value] of Object.entries(values)) data.append(key, value);
+            for (const photo of photos) data.append('photos', photo);
+            return api('inventory/types/' + encodeURIComponent(chosen?.slug || slug) + '/', { method:'PUT', data });
+          }} onDone={saved => { setSelected(saved.slug); state.reload(); }} />
         {chosen && <button className="button" type="button" onClick={() => setSelected('')}>Add another room type</button>}
         {types.length > 0 && <>
           <StaffAction title="Add or update physical room" fields={[

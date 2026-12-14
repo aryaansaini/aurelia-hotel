@@ -34,18 +34,19 @@ async function request(path, { data, key, signal, token, method } = {}) {
   signal?.addEventListener('abort', cancel, { once: true });
   if (signal?.aborted) cancel();
   const timer = setTimeout(cancel, 75000);
+  const isForm = data instanceof FormData;
   try {
     const response = await fetch(apiOrigin + '/api/v1/' + path, {
       method: method || (data ? 'POST' : 'GET'),
       headers: {
         Accept: 'application/json',
-        ...(data ? { 'Content-Type': 'application/json' } : {}),
+        ...(data && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(key ? { 'Idempotency-Key': key } : {}),
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
       credentials: 'omit',
       cache: 'no-store',
-      body: data ? JSON.stringify(data) : undefined,
+      body: isForm ? data : data ? JSON.stringify(data) : undefined,
       signal: controller.signal,
     });
     if (response.status === 204) return null;
@@ -90,4 +91,10 @@ export function readConfirmation() {
 
 export function staffApi(token, path, options = {}) {
   return request('staff/' + path, { ...options, token });
+}
+
+
+export function roomPhotoUrl(path) {
+  return apiOrigin && /^\/api\/v1\/rooms\/photos\/[a-f0-9-]{36}\/$/.test(path)
+    ? apiOrigin + path : null;
 }

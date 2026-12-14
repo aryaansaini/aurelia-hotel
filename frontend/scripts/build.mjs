@@ -33,7 +33,7 @@ function publicApiOrigin(value) {
 
 const contentPolicy = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'",
-  "img-src 'self'", "font-src 'self'", "object-src 'none'",
+  "img-src 'self'" + (apiOrigin ? " " + apiOrigin : ""), "font-src 'self'", "object-src 'none'",
   "base-uri 'self'", "form-action 'self'", "frame-src https://www.google.com",
   "connect-src 'self'" + (apiOrigin ? ' ' + apiOrigin : ''),
 ].join('; ');

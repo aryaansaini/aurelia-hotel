@@ -19,6 +19,9 @@ class RoomType(models.Model):
     slug = models.SlugField()
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
+    size = models.PositiveSmallIntegerField(null=True, blank=True)
+    bed = models.CharField(max_length=100, blank=True)
+    amenities = models.CharField(max_length=300, blank=True)
     capacity = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     base_rate = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
     active = models.BooleanField(default=True)
@@ -159,3 +162,17 @@ class StaffSession(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     credential_hash = models.CharField(max_length=64)
     expires_at = models.DateTimeField(db_index=True)
+
+
+class RoomPhoto(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    room_type = models.ForeignKey(RoomType, related_name="photos", on_delete=models.CASCADE)
+    position = models.PositiveSmallIntegerField()
+    content = models.BinaryField()
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(fields=["room_type", "position"], name="unique_room_photo_position"),
+            models.CheckConstraint(condition=models.Q(position__range=(1, 4)), name="room_photo_position_range"),
+        ]

@@ -160,7 +160,7 @@ export function Checkout({ search }) {
       <aside className="panel summary"><h2>{roomName}</h2><p>{stay.check_in} to {stay.check_out} · {stay.guest_count} guest(s)</p>
         {loading && <Waiting title="Fetching your price…" />}
         {quoteError && <FailedQuery error={quoteError} retry={retry} alternative={searchLink} />}
-        {quote && <><BookingTotal data={quote} /><p>Pay at property. No online payment is collected.</p></>}
+        {quote && <><BookingTotal data={quote} /><p>Pay at property. No online payment is collected.</p><TextLink to="/policies">Read hotel policies</TextLink></>}
       </aside>
     </div>
   </main>;

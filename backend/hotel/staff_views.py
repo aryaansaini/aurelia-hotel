@@ -1,3 +1,6 @@
+from io import BytesIO
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -10,11 +13,11 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
 from . import staff_operations as ops
-from .models import Guest, MaintenanceBlock, NightlyRate, Property, Reservation, Room, RoomNight, RoomType, StaffMembership, StaffSession
+from .models import Guest, MaintenanceBlock, NightlyRate, Property, Reservation, Room, RoomNight, RoomPhoto, RoomType, StaffMembership, StaffSession
 from .services import Conflict, hotel_today, property_rooms
 from .serializers import GuestSerializer
 from .staff_auth import LoginSerializer, LoginThrottle, StaffTokenAuthentication, issue_staff_session
-from .views import PublicAPI, StaffAPI, block_summary, hotel_property, room_card, staff_summary, validated
+from .views import PublicAPI, StaffAPI, block_summary, hotel_property, room_card, staff_summary, validated, with_room_photos
 
 
 class RoomNumberSerializer(serializers.Serializer):
@@ -38,7 +41,7 @@ class PropertySerializer(serializers.ModelSerializer):
 class RoomTypeSerializer(serializers.ModelSerializer):
     class Meta:
         model = RoomType
-        fields = ["name", "description", "capacity", "base_rate", "active"]
+        fields = ["name", "description", "capacity", "base_rate", "active", "size", "bed", "amenities"]
 
 
 class RoomSerializer(serializers.Serializer):
@@ -183,11 +186,35 @@ class Inventory(AdminAPI):
             room__room_type__property=self.property, released_at__isnull=True, end__gt=hotel_today(),
         ).select_related("room").order_by("start", "pk")[:100]
         return Response({
-            "room_types": [{**room_card(item), "active": item.active} for item in types],
+            "room_types": [{**room_card(item), "active": item.active} for item in with_room_photos(types)],
             "rooms": list(property_rooms(self.property).order_by("number").values("number", "active", "housekeeping", "room_type__slug")),
             "rates": [{"room_type": item.room_type.slug, "date": item.date, "amount": str(item.amount)} for item in rates],
             "maintenance": [block_summary(item) for item in blocks],
         })
+
+
+def prepare_room_photos(files):
+    if not files:
+        return []
+    uploads = files.getlist("photos")
+    if not uploads or len(uploads) > 4 or len(uploads) != sum(len(items) for _, items in files.lists()):
+        raise serializers.ValidationError({"photos": "Choose up to four room photos."})
+    encoded = []
+    for upload in uploads:
+        if upload.size > 4 * 1024 * 1024:
+            raise serializers.ValidationError({"photos": "Each photo must be 4 MB or smaller."})
+        try:
+            with Image.open(upload) as image:
+                if image.format not in {"JPEG", "PNG", "WEBP"} or image.width * image.height > 16_000_000 or getattr(image, "is_animated", False):
+                    raise ValueError("Unsupported photo")
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                image.thumbnail((1440, 1000))
+                output = BytesIO()
+                image.save(output, format="WEBP", quality=80)
+                encoded.append(output.getvalue())
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as error:
+            raise serializers.ValidationError({"photos": "Use still JPG, PNG or WebP images up to 16 megapixels."}) from error
+    return encoded
 
 
 class StaffRoomType(AdminAPI):
@@ -195,8 +222,12 @@ class StaffRoomType(AdminAPI):
     def put(self, request, slug):
         if len(slug) > 50:
             raise serializers.ValidationError({"slug": "Use at most 50 characters."})
+        photos = prepare_room_photos(request.FILES)
+        number = serializers.RegexField(r"^[A-Za-z0-9-]{1,24}$").run_validation(request.data["room_number"]) if request.data.get("room_number") else None
         property = Property.objects.select_for_update().get(pk=self.property.pk)
         room_type = RoomType.objects.filter(property=property, slug=slug).first()
+        if number and (room_type or Room.objects.filter(number=number).exists()):
+            raise Conflict("room_number_in_use", "The initial physical room can only be assigned to a new type with a unique room number.")
         serializer = RoomTypeSerializer(room_type, data=request.data)
         serializer.is_valid(raise_exception=True)
         if room_type:
@@ -208,6 +239,14 @@ class StaffRoomType(AdminAPI):
             if not serializer.validated_data.get("active", room_type.active) and stays.exists():
                 raise Conflict("rooms_in_use", "Resolve active bookings before deactivating this room type.")
         room_type = serializer.save(property=property, slug=slug)
+        if number:
+            Room.objects.create(room_type=room_type, number=number)
+        if photos:
+            room_type.photos.all().delete()
+            RoomPhoto.objects.bulk_create([
+                RoomPhoto(room_type=room_type, position=position, content=content)
+                for position, content in enumerate(photos, 1)
+            ])
         ops.log_change(property, request.user, "room_type.saved", details={"room_type": slug})
         return Response({**room_card(room_type), "active": room_type.active})
 

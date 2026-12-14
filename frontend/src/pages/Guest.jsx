@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, BedDouble, CalendarDays, Coffee, ConciergeBell, Mail, MapPin, Navigation, Phone, Ruler, TrainFront, Users, Waves } from 'lucide-react';
 import BookingForm from '../components/BookingForm.jsx';
+import RoomGallery, { RoomCover } from '../components/RoomGallery.jsx';
 import { Notice, Photo, SectionTitle, TextLink } from '../components/UI.jsx';
 import { demoLocation, guestContact, mapDirectionsUrl, mapEmbedUrl, money, photos, rooms } from '../data/hotel.js';
 import { bookingApi } from '../lib/bookingApi.js';
@@ -9,13 +10,14 @@ import useBookingQuery from '../lib/useBookingQuery.js';
 const fetchCatalog = (_, signal) => bookingApi.rooms(signal);
 const roomUrl = slug => rooms.some(room => room.slug === slug)
   ? '/rooms/' + slug : '/rooms?' + new URLSearchParams({ room: slug });
-const withPresentation = room => ({
-  photo: 'hero', alt: photos.hero, ...rooms.find(item => item.slug === room.slug), ...room,
-});
+const withPresentation = room => {
+  const sample = rooms.find(item => item.slug === room.slug);
+  return { photo: 'hero', alt: photos.hero, ...sample, ...room, size: room.size ?? sample?.size, bed: room.bed || sample?.bed };
+};
 
 export function RoomCard({ room, href, stay, detailHref }) {
   return <article className="room-card">
-    <a href={detailHref || href || roomUrl(room.slug)} aria-label={'View ' + room.name}><Photo name={room.photo} alt={room.alt} /></a>
+    <a href={detailHref || href || roomUrl(room.slug)} aria-label={'View ' + room.name}><RoomCover room={room} /></a>
     <div className="room-body"><div className="room-heading"><h3>{room.name}</h3>{stay ? <span><strong>{money(room.total)}</strong> / stay</span> : room.base_rate != null && <span>From <strong>{money(room.base_rate)}</strong> / night</span>}</div>
       <p className="room-specs">{room.size && <span><Ruler size={16} /> {room.size} m²</span>}<span><Users size={16} /> Up to {room.capacity}</span>{room.bed && <span><BedDouble size={16} /> {room.bed}</span>}</p>
       <p>{room.description}</p>
@@ -63,10 +65,11 @@ function CatalogGrid({ featured = false }) {
   </>;
 }
 
-function CatalogRoom({ slug, search }) {
+export function CatalogRoom({ slug, search, fallback }) {
   const { data, error, retry } = useBookingQuery('rooms', fetchCatalog);
   const room = data?.rooms.find(item => item.slug === slug);
   if (room) return <RoomDetail room={withPresentation(room)} search={search} />;
+  if (!data && fallback) return <RoomDetail room={fallback} search={search} />;
   return <main className="wrap section">
     {error ? <Notice title="Unable to load this room" kind="error"><p>{error.message}</p><button className="button" type="button" onClick={retry}>Retry</button></Notice>
       : <Notice title={data ? 'This room is unavailable' : 'Loading room details…'} />}
@@ -86,10 +89,12 @@ export function RoomDetail({ room, search }) {
   return <main className="wrap section">
     <TextLink to="/rooms">All rooms</TextLink>
     <SectionTitle title={room.name} copy={room.description} />
-    <div className="feature detail"><Photo name={room.photo} alt={room.alt} eager sizes="(max-width: 680px) 92vw, 48vw" /><div>
+    <div className="feature detail"><RoomGallery room={room} /><div>
       <h2>Check your dates</h2><p>{[room.size && room.size + ' m²', room.bed, 'Up to ' + room.capacity + ' guests'].filter(Boolean).join(' · ')}</p>
       {room.base_rate != null && <p className="room-rate">From {money(room.base_rate)} per night. Your quote uses the rates for your dates.</p>}
+      {room.amenities && <p><strong>Amenities:</strong> {room.amenities}</p>}
       <BookingForm room={room.slug} search={search} />
+      <TextLink to="/policies">Read hotel policies</TextLink>
     </div></div>
   </main>;
 }

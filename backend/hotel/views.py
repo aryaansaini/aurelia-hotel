@@ -1,3 +1,6 @@
+from django.http import HttpResponse
+from django.db.models import Prefetch
+from django.urls import reverse
 from uuid import UUID
 
 from django.shortcuts import get_object_or_404
@@ -11,7 +14,7 @@ from rest_framework.views import APIView
 
 from . import services
 from .staff_auth import StaffTokenAuthentication
-from .models import AuditEvent, Property, Reservation, RoomType, StaffMembership, StaffSession
+from .models import AuditEvent, Property, Reservation, RoomPhoto, RoomType, StaffMembership, StaffSession
 from .serializers import BlockSerializer, BookingSerializer, DatesSerializer, LookupSerializer, QuoteSerializer, SearchSerializer
 
 
@@ -36,10 +39,24 @@ def idempotency_key(request):
     raise ValidationError({"idempotency_key": "Supply a randomly generated UUIDv4 in the Idempotency-Key header."})
 
 
+def with_room_photos(queryset):
+    return queryset.prefetch_related(Prefetch("photos", queryset=RoomPhoto.objects.defer("content"), to_attr="gallery_metadata"))
+
+
+def room_photo(request, photo_id):
+    photo = get_object_or_404(RoomPhoto, pk=photo_id, room_type__property__slug="aurelia-delhi", room_type__active=True)
+    return HttpResponse(bytes(photo.content), content_type="image/webp", headers={"Cache-Control": "public, max-age=3600"})
+
+
 def room_card(room_type):
+    gallery = getattr(room_type, "gallery_metadata", None)
+    if gallery is None:
+        gallery = room_type.photos.defer("content")
     return {
         "slug": room_type.slug, "name": room_type.name, "description": room_type.description,
         "capacity": room_type.capacity, "base_rate": str(room_type.base_rate),
+        "size": room_type.size, "bed": room_type.bed, "amenities": room_type.amenities,
+        "photos": [reverse("room-photo", args=[photo.pk]) for photo in gallery],
     }
 
 
@@ -104,7 +121,7 @@ class Catalog(PublicAPI):
         return Response({
             "property": {"name": property.name, "city": property.city, "timezone": "Asia/Kolkata"},
             "currency": "INR",
-            "rooms": [room_card(room) for room in RoomType.objects.filter(property=property, active=True).order_by("base_rate", "slug")],
+            "rooms": [room_card(room) for room in with_room_photos(RoomType.objects.filter(property=property, active=True).order_by("base_rate", "slug"))],
         })
 
 
@@ -117,7 +134,7 @@ class Availability(PublicAPI):
         candidates = RoomType.objects.filter(property=property, active=True, capacity__gte=data["guest_count"]).order_by("base_rate", "slug")
         results = []
         sold_out = []
-        for room_type in candidates:
+        for room_type in with_room_photos(candidates):
             count = services.available_rooms(room_type, start, end).count()
             if count:
                 quote = services.price_stay(room_type, nights)

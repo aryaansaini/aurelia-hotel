@@ -309,3 +309,15 @@ th { background: #eadde4; }
   .contact-channels { grid-template-columns: 1fr; }
   .footer-end a { display: block; margin-inline-start: 0; }
 }
+
+.policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.policy-grid p { margin-block: .8rem; max-width: 64ch; }
+.room-gallery { min-width: 0; }
+.room-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 6px; scroll-behavior: smooth; }
+.room-gallery-track figure { flex: 0 0 100%; min-width: 0; margin: 0; scroll-snap-align: start; }
+.room-gallery-track img { width: 100%; aspect-ratio: 1.55; object-fit: cover; }
+.room-gallery-track figcaption { color: var(--muted); font-size: .85rem; margin-block: 4px; }
+.room-gallery-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.room-gallery-controls small { margin-right: auto; }
+.room-gallery-controls button { display: grid; place-items: center; min-height: 44px; min-width: 44px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .room-gallery-track { scroll-behavior: auto; } }
