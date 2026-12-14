@@ -23,6 +23,7 @@ const privatePages = {
 
 export const publicPaths = Object.keys(publicPages);
 export const allPaths = [...publicPaths, ...Object.keys(privatePages)];
+export const isStaffPath = path => path.startsWith('/staff') && allPaths.includes(path);
 export const normalizePath = path => path.replace(/\/+$/, '') || '/';
 
 export function getMetadata(path) {
