@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, BedDouble, CalendarDays, Coffee, ConciergeBell, Mail, MapPin, Navigation, Phone, Ruler, TrainFront, Users, Waves } from 'lucide-react';
 import BookingForm from '../components/BookingForm.jsx';
 import RoomGallery, { RoomCover } from '../components/RoomGallery.jsx';
@@ -15,10 +15,11 @@ const withPresentation = room => {
   return { photo: 'hero', alt: photos.hero, ...sample, ...room, size: room.size ?? sample?.size, bed: room.bed || sample?.bed };
 };
 
-export function RoomCard({ room, href, stay, detailHref }) {
+export function RoomCard({ room, href, stay, detailHref, heading = 'h2' }) {
+  const Heading = heading;
   return <article className="room-card">
     <a href={detailHref || href || roomUrl(room.slug)} aria-label={'View ' + room.name}><RoomCover room={room} /></a>
-    <div className="room-body"><div className="room-heading"><h3>{room.name}</h3>{stay ? <span><strong>{money(room.total)}</strong> / stay</span> : room.base_rate != null && <span>From <strong>{money(room.base_rate)}</strong> / night</span>}</div>
+    <div className="room-body"><div className="room-heading"><Heading>{room.name}</Heading>{stay ? <span><strong>{money(room.total)}</strong> / stay</span> : room.base_rate != null && <span>From <strong>{money(room.base_rate)}</strong> / night</span>}</div>
       <p className="room-specs">{room.size && <span><Ruler size={16} /> {room.size} m²</span>}<span><Users size={16} /> Up to {room.capacity}</span>{room.bed && <span><BedDouble size={16} /> {room.bed}</span>}</p>
       <p>{room.description}</p>
       {stay && <p className="availability-count">{room.available_rooms} {room.available_rooms === 1 ? 'room' : 'rooms'} available for these dates</p>}
@@ -60,7 +61,7 @@ function CatalogGrid({ featured = false }) {
     {error && !featured && <Notice kind="error" title="Live room prices are unavailable">
       Published room details are still available. <button className="button" type="button" onClick={retry}>Retry prices</button>
     </Notice>}
-    {visible.length ? <div className="room-grid">{visible.map(room => <RoomCard key={room.slug} room={room} />)}</div>
+    {visible.length ? <div className="room-grid">{visible.map(room => <RoomCard key={room.slug} room={room} heading={featured ? 'h3' : 'h2'} />)}</div>
       : <Notice title="No room types are open for booking" />}
   </>;
 }
@@ -117,6 +118,7 @@ export function HotelInfo({ path }) {
 
 
 function Location() {
+  const [showMap, setShowMap] = useState(false);
   return <main className="wrap section">
     <SectionTitle title="Contact & directions" copy="Get in touch about a stay or explore the demo location in Central Delhi." />
     <div className="contact-channels" aria-label="Hotel contact details">
@@ -140,9 +142,13 @@ function Location() {
         <div className="location-lookup"><TextLink to="/booking-lookup">Find a booking</TextLink></div>
       </div>
       <div className="location-map">
-        <div className="location-map-placeholder" aria-hidden="true"><MapPin size={38} /><span>Connaught Place, New Delhi</span></div>
-        <iframe title="Google Map of Jantar Mantar, Aurelia demo location" src={mapEmbedUrl}
-          loading="lazy" referrerPolicy="no-referrer" allowFullScreen />
+        {showMap ? <iframe title="Google Map of Jantar Mantar, Aurelia demo location" src={mapEmbedUrl}
+          loading="lazy" referrerPolicy="no-referrer" allowFullScreen /> :
+          <div className="location-map-placeholder">
+            <MapPin size={38} aria-hidden="true" />
+            <p>Loading this map connects to Google Maps.</p>
+            <button className="button" type="button" onClick={() => setShowMap(true)}>Load Google Map</button>
+          </div>}
         <a className="location-map-link" href={mapDirectionsUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps <ArrowRight size={15} aria-hidden="true" /></a>
       </div>
     </div>

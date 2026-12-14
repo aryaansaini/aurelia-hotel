@@ -62,6 +62,7 @@ input, select { min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px; 
 .room-card img { aspect-ratio: 1.53; }
 .room-body { padding: 18px; display: grid; gap: 11px; }
 .room-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; }
+.room-heading > :is(h2, h3) { font-size: 1.65rem; letter-spacing: -.025em; }
 .room-heading > span { font-size: .79rem; color: var(--muted); }
 .room-heading strong { color: #674a27; }
 .room-specs { font-size: .81rem; display: flex; gap: 8px 14px; flex-wrap: wrap; }
@@ -271,7 +272,7 @@ th { background: #eadde4; }
 .location-map iframe { inset: 0 0 48px; height: calc(100% - 48px); }
 .location-map-placeholder { display: grid; justify-items: center; align-content: center; gap: 11px; color: var(--ink); min-height: 280px; }
 .location-map-placeholder svg { color: var(--copper); }
-.location-map-link { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 16px; border-top: 1px solid var(--line); background: var(--paper); font-weight: 700; text-decoration: none; }
+.location-map-link { grid-row: 2; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 16px; border-top: 1px solid var(--line); background: var(--paper); font-weight: 700; text-decoration: none; }
 .location-map-link:hover { text-decoration: underline; }
 @media (max-width: 680px) { .location-map { min-height: 340px; } }
 
