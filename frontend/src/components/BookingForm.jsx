@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, CalendarDays, Users } from 'lucide-react';
+import { trackPixel } from '../lib/metaPixel.js';
 import { warmBookingService } from '../lib/bookingApi.js';
 
 export function getStay(search) {
@@ -27,6 +28,8 @@ export default function BookingForm({ search = '', room }) {
       if (!getStay(new URLSearchParams(new FormData(event.currentTarget))).valid) {
         event.preventDefault();
         setError('Choose a check-out after check-in for a stay of up to 30 nights.');
+      } else {
+        trackPixel('Search');
       }
     }}>
       {room && <input type="hidden" name="room" value={room} />}

@@ -4,6 +4,7 @@ import BookingForm from '../components/BookingForm.jsx';
 import RoomGallery, { RoomCover } from '../components/RoomGallery.jsx';
 import { Notice, Photo, SectionTitle, TextLink } from '../components/UI.jsx';
 import { demoLocation, guestContact, mapDirectionsUrl, mapEmbedUrl, money, photos, rooms } from '../data/hotel.js';
+import { trackPixel } from '../lib/metaPixel.js';
 import { bookingApi } from '../lib/bookingApi.js';
 import useBookingQuery from '../lib/useBookingQuery.js';
 
@@ -123,10 +124,10 @@ function Location() {
     <SectionTitle title="Contact & directions" copy="Get in touch about a stay or explore the demo location in Central Delhi." />
     <div className="contact-channels" aria-label="Hotel contact details">
       <div className="panel contact-channel"><Mail size={22} aria-hidden="true" /><div><h2>Email reservations</h2>
-        {guestContact.email ? <a href={'mailto:' + guestContact.email}>{guestContact.email}</a> : <><p>reservations@aurelia.example</p><small>Demo email</small></>}
+        {guestContact.email ? <a href={'mailto:' + guestContact.email} onClick={() => trackPixel('Contact')}>{guestContact.email}</a> : <><p>reservations@aurelia.example</p><small>Demo email</small></>}
       </div></div>
       <div className="panel contact-channel"><Phone size={22} aria-hidden="true" /><div><h2>Call the hotel</h2>
-        {guestContact.phone ? <a href={guestContact.phoneHref}>{guestContact.phone}</a> : <><p>+91 11 XXXX XXXX</p><small>Demo phone</small></>}
+        {guestContact.phone ? <a href={guestContact.phoneHref} onClick={() => trackPixel('Contact')}>{guestContact.phone}</a> : <><p>+91 11 XXXX XXXX</p><small>Demo phone</small></>}
       </div></div>
     </div>
     <div className="location-grid">
