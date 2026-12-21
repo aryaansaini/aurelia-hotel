@@ -1,7 +1,7 @@
 import { rooms, links } from './data/hotel.js';
 
 const publicPages = {
-  '/privacy': ['Privacy Policy | Aurelia Hotel', 'Learn what Aurelia stores for bookings and staff access, and how Google Maps is loaded.'],
+  '/privacy': ['Privacy Policy | Aurelia Hotel', 'Learn what Aurelia stores for bookings and staff access, and how optional Meta Pixel and Google Maps are loaded.'],
   '/terms': ['Terms of Use | Aurelia Hotel', 'Read the terms for using the Aurelia hotel demonstration and its pay-at-property booking flow.'],
   '/policies': ['Hotel Policies | Aurelia Hotel', 'Read Aurelia’s demo booking, payment, cancellation and privacy information.'],
   '/': ['Aurelia Hotel, Delhi | Rooms & Suites', 'Explore Aurelia Hotel in Delhi, browse rooms and suites, and plan a pay-at-property stay.'],

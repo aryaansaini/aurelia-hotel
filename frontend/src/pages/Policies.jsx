@@ -34,7 +34,7 @@ export function Privacy() {
         <p>Staff accounts use a username and a protected password. The system records staff actions and sign-in attempts for operational and security purposes. The administration area uses cookies for sign-in and request protection.</p>
       </section>
       <section className="panel"><h2>Third-party services</h2>
-        <p>The demo includes no analytics or advertising scripts. If you load the map or follow a directions link, Google receives a request from your browser and processes it under Google’s own privacy terms.</p>
+        <p>If the operator configures Meta Pixel, it loads on selected public hotel pages only after you allow optional marketing tracking. Meta may receive browser, cookie, page URL and campaign attribution information, and events for page views, room views, availability searches and contact link clicks. We do not explicitly send guest form details, stay dates, private booking references or lookup codes to Meta. You can decline or change your choice using Marketing privacy settings. Booking works without marketing tracking. If you load the map or follow a directions link, Google receives a request from your browser and processes it under Google’s own privacy terms.</p>
       </section>
       <section className="panel"><h2>Retention and requests</h2>
         <p>The operator’s identity, retention periods and privacy contact are pending confirmation before public launch. Use sample details in the demo. Contact the operator to request access, correction or deletion once its contact details are published.</p>

@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, loadEnv } from 'vite';
+import { isMarketingPath, validPixelId } from '../src/lib/metaPixel.js';
 
 const root = process.cwd();
 const env = { ...loadEnv('production', root, 'VITE_'), ...process.env };
@@ -31,12 +32,16 @@ function publicApiOrigin(value) {
   return url.origin;
 }
 
-const contentPolicy = [
-  "default-src 'self'", "script-src 'self'", "style-src 'self'",
-  "img-src 'self'" + (apiOrigin ? " " + apiOrigin : ""), "font-src 'self'", "object-src 'none'",
+const pixelConfigured = Boolean(validPixelId(env.VITE_META_PIXEL_ID));
+function contentPolicy(path) {
+  const marketing = pixelConfigured && isMarketingPath(path);
+  return [
+  "default-src 'self'", "script-src 'self'" + (marketing ? " https://connect.facebook.net" : ""), "style-src 'self'",
+  "img-src 'self'" + (apiOrigin ? " " + apiOrigin : "") + (marketing ? " https://www.facebook.com" : ""), "font-src 'self'", "object-src 'none'",
   "base-uri 'self'", "form-action 'self'", "frame-src https://www.google.com",
-  "connect-src 'self'" + (apiOrigin ? ' ' + apiOrigin : ''),
+  "connect-src 'self'" + (apiOrigin ? ' ' + apiOrigin : '') + (marketing ? " https://www.facebook.com https://connect.facebook.net" : ""),
 ].join('; ');
+}
 
 function escape(value) {
   return String(value).replace(/[&<>"']/g, char =>
@@ -56,7 +61,7 @@ try {
     const page = getMetadata(path);
     const share = page.public && origin;
     const metadata = [
-      '<meta http-equiv="Content-Security-Policy" content="' + escape(contentPolicy) + '">',
+      '<meta http-equiv="Content-Security-Policy" content="' + escape(contentPolicy(path)) + '">',
       '<meta name="referrer" content="no-referrer">',
       '<meta name="description" content="' + escape(page.description) + '">',
       '<meta name="robots" content="' + (indexable && page.public ? 'index,follow' : 'noindex,follow') + '">',

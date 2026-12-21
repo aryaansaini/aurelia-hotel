@@ -87,3 +87,6 @@ The demo defaults to indexing off. Public pages are pre-rendered, and staff and 
 - **Release smoke test:** Create a sample guest booking, find it in Reception, assign a room and test eligible check-in/out. Create a walk-in and confirm public availability drops. Cancel an eligible future booking and verify its inventory returns.
 - [Booking API and seed guide](docs/PHASE3.md) · [Guest checkout](docs/PHASE4.md) · [Staff setup](docs/PHASE5.md) · [Release audit](docs/RELEASE_AUDIT.md) · [Contact settings and performance](docs/CONTACT_AND_SPEED.md)
 - [Room galleries and hotel policies](docs/ROOM_GALLERY_AND_POLICIES.md)
+
+### Optional marketing measurement
+See [Meta Pixel setup and privacy checks](docs/META_PIXEL.md). The feature is off unless the frontend build has an approved Pixel ID and visitors allow marketing.
